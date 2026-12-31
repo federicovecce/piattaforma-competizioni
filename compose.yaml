@@ -29,3 +29,25 @@ services:
       test: ["CMD", "node", "-e", "fetch('http://localhost:4173')"]
       start_period: 60s
       start_interval: 1s
+
+  database:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: piattaforma
+      # ":?" ferma l'avvio e mostra il messaggio se la password manca.
+      POSTGRES_PASSWORD: ${PASSWORD_DATABASE:?manca. Copia .env.example in .env}
+      PASSWORD_KEYCLOAK: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env}
+      PASSWORD_ACCESSI: ${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+    volumes:
+      # Crea le aree e gli utenti al primo avvio.
+      - ./infra/database/utenti.sql:/docker-entrypoint-initdb.d/utenti.sql:ro
+      # I dati restano qui anche quando il container non c'è più.
+      - dati-database:/var/lib/postgresql
+    healthcheck:
+      # Durante la preparazione il database risponde solo dall'interno: con "-h database" si aspetta la fine.
+      test: ["CMD", "pg_isready", "-h", "database", "-d", "piattaforma"]
+      start_period: 60s
+      start_interval: 1s
+
+volumes:
+  dati-database:

@@ -28,7 +28,22 @@ function esegui(comando: string, argomenti: string[]) {
 }
 
 export const provaAdAvviare = () => lancia('pnpm', ['avvia'])
+// Come su un computer senza il file ".env", anche se chi lancia le prove ce l'ha.
+export const provaAdAvviareSenzaEnv = () => lancia('pnpm', ['avvia'], { ...progetto, COMPOSE_DISABLE_ENV_FILE: '1' })
 export const avvia = () => esegui('pnpm', ['avvia'])
 export const ferma = () => esegui('pnpm', ['ferma'])
 export const compose = (...argomenti: string[]) => esegui('docker', ['compose', ...argomenti])
 export const cancellaTutto = () => void compose('down', '--volumes')
+
+// Esegue un comando SQL come un certo utente, che entra nel database con la propria password.
+type Utente = 'keycloak' | 'accessi'
+export function provaSql(utente: Utente, sql: string) {
+  const password = esempio[`PASSWORD_${utente.toUpperCase()}`]
+  const collegamento = `postgresql://${utente}:${password}@database/piattaforma`
+  return lancia('docker', ['compose', 'exec', '-T', 'database', 'psql', collegamento, '--tuples-only', '-c', sql])
+}
+export function sql(utente: Utente, comando: string) {
+  const { riuscito, testo } = provaSql(utente, comando)
+  if (!riuscito) throw new Error(testo)
+  return testo.trim()
+}

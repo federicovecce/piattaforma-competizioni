@@ -1,11 +1,30 @@
 import { createServer } from 'node:net'
 import { expect, test } from '@playwright/test'
-import { avvia, cancellaTutto, ferma, indirizzo, provaAdAvviare } from './comandi.ts'
+import {
+  avvia,
+  cancellaTutto,
+  compose,
+  ferma,
+  indirizzo,
+  provaAdAvviare,
+  provaAdAvviareSenzaEnv,
+  provaSql,
+  sql,
+} from './comandi.ts'
 
 // Una prova per ogni esempio della specifica "avvio-della-piattaforma", con lo stesso nome.
 // Vanno in ordine: le prime partono da zero, le altre dalla piattaforma accesa.
 // Se una fallisce, le seguenti non partono.
 test.describe.configure({ mode: 'serial' })
+
+test('Manca il file delle password', () => {
+  const { riuscito, testo } = provaAdAvviareSenzaEnv()
+
+  expect(riuscito).toBe(false)
+  expect(testo).toContain('Copia .env.example in .env')
+  // "ps --all --quiet" elenca i container, anche quelli spenti: non deve essercene nessuno.
+  expect(compose('ps', '--all', '--quiet')).toBe('')
+})
 
 test('Porta occupata', async () => {
   const porta = new URL(indirizzo).port
@@ -31,6 +50,46 @@ test('Indirizzo sbagliato', async ({ page }) => {
   await page.goto('/non-esiste')
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagina non trovata')
+})
+
+test("Database chiuso verso l'esterno", () => {
+  // Le porte aperte sul computer si riconoscono dalla freccia, per esempio "127.0.0.1:8080->80/tcp".
+  const porte = compose('ps', '--format', '{{.Ports}}').split(/[\n,]/)
+  const aperte = porte.map((porta) => porta.trim()).filter((porta) => porta.includes('->'))
+
+  expect(aperte).toEqual([`127.0.0.1:${new URL(indirizzo).port}->80/tcp`])
+})
+
+test('Ognuno nella propria area', () => {
+  sql('accessi', 'create table accessi.prova (testo text)')
+  sql('accessi', "insert into accessi.prova values ('dato di prova')")
+
+  expect(sql('accessi', 'select testo from accessi.prova')).toBe('dato di prova')
+})
+
+test('Area di un altro', () => {
+  sql('keycloak', 'create table keycloak.prova (testo text)')
+  // La tabella dell'altra area esiste: l'ha creata la prova precedente.
+  const vietati = [
+    provaSql('accessi', 'select * from keycloak.prova'),
+    provaSql('accessi', "insert into keycloak.prova values ('intruso')"),
+    provaSql('keycloak', 'select * from accessi.prova'),
+    provaSql('keycloak', "insert into accessi.prova values ('intruso')"),
+  ]
+
+  for (const { riuscito, testo } of vietati) {
+    expect(riuscito).toBe(false)
+    expect(testo).toContain('permission denied')
+  }
+})
+
+test('Spegni e riaccendi', () => {
+  sql('accessi', "create table accessi.ricordo as select 'ci sono ancora' as testo")
+
+  ferma()
+  avvia()
+
+  expect(sql('accessi', 'select testo from accessi.ricordo')).toBe('ci sono ancora')
 })
 
 test('Sito spento', async ({ page }) => {
