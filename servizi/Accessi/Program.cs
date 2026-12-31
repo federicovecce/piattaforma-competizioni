@@ -3,16 +3,21 @@ using Npgsql;
 var builder = WebApplication.CreateBuilder(args);
 
 // La stringa di connessione dice in quale database lavorare. Arriva dalla configurazione, mai dal codice.
-var collegamento = builder.Configuration.GetConnectionString("Accessi");
-if (string.IsNullOrWhiteSpace(collegamento))
-    throw new InvalidOperationException("Manca ConnectionStrings:Accessi, la stringa di connessione al database.");
-
-// Tiene pronte le connessioni al database e le riapre quando serve. Creandolo non si collega ancora.
-builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(collegamento));
+// Se manca o è scritta male il servizio si ferma qui. Creare il collegamento non apre ancora una connessione.
+NpgsqlDataSource database;
+try
+{
+    database = NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("Accessi") ?? "");
+}
+catch (Exception)
+{
+    // L'errore originale può contenere un pezzo della password: non si ripete.
+    throw new InvalidOperationException("ConnectionStrings:Accessi, la stringa di connessione al database, manca o è scritta male.");
+}
 
 var app = builder.Build();
 
-app.MapGet("/api/accessi/stato", async (NpgsqlDataSource database) =>
+app.MapGet("/api/accessi/stato", async () =>
 {
     try
     {

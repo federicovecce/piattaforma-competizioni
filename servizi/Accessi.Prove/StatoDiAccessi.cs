@@ -23,6 +23,29 @@ public class StatoDiAccessi
         Assert.Contains("ConnectionStrings:Accessi", errore.Message);
     }
 
+    [Theory(DisplayName = "Stringa scritta male")]
+    // Un punto e virgola nella password la spezza in due.
+    [InlineData("Host=127.0.0.1;Password=password;di-prova=1")]
+    [InlineData("Host=127.0.0.1;Password=password-di-prova;Port=cinque")]
+    [InlineData("password-di-prova")]
+    // Senza l'indirizzo non si sa dove andare.
+    [InlineData("Password=password-di-prova")]
+    public void StringaScrittaMale(string collegamento)
+    {
+        var registro = new RegistroDiProva();
+        using var servizio = Avvia(collegamento, registro);
+
+        var errore = Assert.Throws<InvalidOperationException>(() => servizio.CreateClient());
+
+        Assert.Contains("ConnectionStrings:Accessi", errore.Message);
+        // ToString comprende anche gli errori che hanno causato questo.
+        foreach (var testo in registro.Righe.Append(errore.ToString()))
+        {
+            Assert.DoesNotContain("password", testo);
+            Assert.DoesNotContain("di-prova", testo);
+        }
+    }
+
     [Fact(DisplayName = "Database spento")]
     public async Task DatabaseSpento()
     {
