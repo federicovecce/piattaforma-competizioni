@@ -10,6 +10,6 @@ test('la pagina si apre senza errori', async ({ page }) => {
 
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Il sito funziona', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Piattaforma competizioni', exact: true })).toBeVisible()
   expect(errori).toEqual([])
 })

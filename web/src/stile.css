@@ -1,0 +1,17 @@
+/* I caratteri sono quelli già presenti sul dispositivo: niente da scaricare. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+/* "max-width" è un limite, non una misura fissa: sul telefono la pagina si stringe. */
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+h1 {
+  line-height: 1.2;
+}
