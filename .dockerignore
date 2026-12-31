@@ -1,0 +1,6 @@
+# Che cosa non entra nei container: ciò che si ricrea, la storia di Git e le password.
+**/node_modules
+**/dist
+**/test-results
+.git
+.env

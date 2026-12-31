@@ -1,0 +1,13 @@
+# A chi consegnare ogni richiesta, secondo l'indirizzo.
+# Se più regole vanno bene, Traefik sceglie la più lunga: quella del sito vale quindi per tutto il resto.
+http:
+  routers:
+    sito:
+      rule: PathPrefix(`/`)
+      service: sito
+
+  services:
+    sito:
+      loadBalancer:
+        servers:
+          - url: http://sito:4173

@@ -1,0 +1,31 @@
+# Le parti della piattaforma, ognuna in un container.
+# "pnpm avvia" le accende e finisce quando il controllo di salute (healthcheck) di ognuna riesce.
+name: piattaforma
+
+services:
+  # La porta d'ingresso: riceve ogni richiesta e la passa alla parte giusta.
+  ingresso:
+    image: traefik:v3.8.3
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/percorsi.yaml
+      - --ping
+    volumes:
+      - ./infra/traefik:/etc/traefik:ro
+    ports:
+      # 127.0.0.1: risponde solo a questo computer, non alla rete.
+      - 127.0.0.1:${PORTA:-8080}:80
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      # Per i primi 60 secondi si controlla ogni secondo, poi ogni 30.
+      start_period: 60s
+      start_interval: 1s
+
+  sito:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4173')"]
+      start_period: 60s
+      start_interval: 1s
