@@ -1,4 +1,4 @@
-Commit verificato: 23e902fa8b3c936dbd9abdc2e238c9ace2a32c64
+Commit verificato: 2c248bb82cb692e765ef077628fbc6987909acd3
 Problemi critici: 0
 Controlli non eseguiti: 0
 
@@ -47,7 +47,7 @@ Per un indirizzo inesistente il server risponde 200: il design lo prevede e lo r
 
 ## Il codice rotto di proposito
 
-`pnpm controlla` passa, con 8 prove su 8. Poi ho introdotto 20 guasti, uno alla volta, costruendo il sito e lanciando tutte le prove. **17 guasti fanno fallire almeno una prova, 3 no.** Ognuno dei 7 esempi ha una prova che ho visto fallire.
+`pnpm controlla` passa, con 8 prove su 8. Poi ho introdotto 22 guasti, uno alla volta, costruendo il sito e lanciando tutte le prove. **19 guasti fanno fallire almeno una prova, 3 no.** Ognuno dei 7 esempi ha una prova che ho visto fallire.
 
 | Guasto | Prova che fallisce |
 |---|---|
@@ -55,21 +55,23 @@ Per un indirizzo inesistente il server risponde 200: il design lo prevede e lo r
 | titolo della scheda cambiato | Nome nella scheda del browser |
 | un collegamento "Accedi", un pulsante "Iscriviti" | Nessuna promessa di funzioni assenti |
 | lingua `en` | Lettore di schermo |
-| titolo largo 600 pixel, pagina larga 600 pixel, frase tagliata su una riga | Schermo piccolo |
+| titolo largo 600 pixel, pagina larga 600 pixel, frase tagliata su una riga, riga `viewport` tolta da `web/index.html` o con una larghezza fissa di 500 pixel | Schermo piccolo |
 | sempre la pagina iniziale, titolo diverso, le due pagine insieme | Indirizzo sbagliato |
 | collegamento assente, non raggiungibile con Tab, verso un altro indirizzo | Ritorno all'inizio con la tastiera |
-| **tolta la riga `viewport` da `web/index.html`** | nessuna: problema 1 |
-| **"Pagina non trovata" larga 600 pixel** | nessuna: problema 2 |
+| **"Pagina non trovata" larga 600 pixel** | nessuna: problema 1 |
 | tolto il file di stile | nessuna. È giusto così: la pagina resta leggibile anche con lo stile del browser |
+| pagina che si apre già ingrandita due volte, con `initial-scale=2.0` | nessuna. Non lo conto come problema: la riga giusta c'è, ed è un errore che difficilmente si fa per caso |
+
+La prova "Schermo piccolo" imita un telefono con `isMobile`. Serve: senza la riga `viewport` un telefono disegna la pagina larga 980 pixel, con il testo minuscolo, e una semplice finestra stretta non se ne accorge.
 
 Altre prove: `pnpm audit` non trova vulnerabilità note; nel file delle versioni non c'è nessuna libreria vietata; una ricerca di segreti, email e percorsi personali nelle righe aggiunte non trova niente. Non ho lanciato `pnpm prova:controlli`, perché la change non tocca `controlli/`: lo ha fatto `Prodotto`.
 
 ## Che cosa ho solo letto
 
-- **Controlli su GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso con un solo motivo: "Manca la verifica di "prima-pagina"".
+- **Controlli su GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso perché il rapporto di verifica va rifatto sull'ultimo codice.
 - **`.github/workflows/` e `controlli/`.** La change non li tocca. Rispetto a `main` cambiano solo le due righe di `prodotto.yml` arrivate con `progetto-del-sito`.
-- **Commit.** Il primo è vuoto, con `Apply: ready 0/3`, e viene dopo la seconda riga `Specifiche approvate:`. Seguono tre commit, uno per task. Tutti hanno `Agente: implementatore-pagina`, come nel piano.
-- **Skill.** Il coordinatore riferisce che l'implementatore dichiara di averle caricate con lo strumento Skill. Non posso dimostrarlo.
+- **Commit.** Il primo è vuoto, con `Apply: ready 0/3`, e viene dopo la seconda riga `Specifiche approvate:`. Seguono tre commit, uno per task. La correzione della prova riapre il task 1.2, poi ha il suo commit vuoto con `Apply: ready 2/3` e un commit che lo chiude. Tutti hanno `Agente: implementatore-pagina`, come nel piano.
+- **Skill.** Il coordinatore riferisce che l'implementatore dichiara di averle caricate con lo strumento Skill, anche per la correzione. Non posso dimostrarlo.
 - **Design.** Due componenti e una scelta in `web/src/App.tsx`, un solo file di stile, caratteri del sistema, nessuna dipendenza nuova, una prova per esempio con lo stesso nome.
 - **Codice in più.** Niente di rilevante: la frase di spiegazione in "Pagina non trovata" non è nella specifica, ma serve allo scopo che la specifica dichiara.
 
@@ -77,15 +79,14 @@ Altre prove: `pnpm audit` non trova vulnerabilità note; nel file delle versioni
 
 ## Problemi
 
-Nessuno critico, uno medio, quattro lievi.
+Nessuno critico, nessuno medio, quattro lievi.
 
-1. **Medio: la prova "Schermo piccolo" non si accorge se il sito smette di adattarsi al telefono.** Senza la riga `viewport` un telefono simulato disegna la pagina larga 980 pixel e la rimpicciolisce al 37%: il testo diventa minuscolo. La prova passa lo stesso, perché usa una finestra stretta e non un telefono. Oggi la riga c'è e la pagina è giusta: manca solo la protezione. Dove: `web/prove/pagina-iniziale.spec.ts`, righe 38-51, e `web/index.html`, riga 7. Rimedio possibile: simulare un telefono con `isMobile` in quella prova.
-2. **Lieve: nessuna prova guarda "Pagina non trovata" sul telefono.** La proposta dice che le due pagine si leggono dal telefono, la specifica lo chiede solo per quella iniziale. A mano funziona. Dove: `web/prove/indirizzi-del-sito.spec.ts`.
-3. **Lieve: la scheda del browser dice "Piattaforma competizioni" anche su "Pagina non trovata".** La specifica non chiede altro. Chi ha molte schede aperte, o usa un lettore di schermo, non capisce dal titolo che l'indirizzo è sbagliato. Dove: `web/src/PaginaNonTrovata.tsx`.
-4. **Lieve: con il testo ingrandito al 200% la pagina iniziale scorre di lato a 360 pixel.** Il contenuto diventa largo 437 pixel, perché la parola "competizioni" non va a capo. La specifica non parla di testo ingrandito. Se ne può parlare nel capitolo 2.6, con l'aspetto del sito. Dove: `web/src/stile.css`, riga 15.
-5. **Lieve: la proposta indica una cartella che non esiste.** Scrive `web/test/`, le prove stanno in `web/prove/`. Dove: `openspec/changes/prima-pagina/proposal.md`, sezione Impact.
+1. **Lieve: nessuna prova guarda "Pagina non trovata" sul telefono.** La proposta dice che le due pagine si leggono dal telefono, la specifica lo chiede solo per quella iniziale. A mano funziona. Dove: `web/prove/indirizzi-del-sito.spec.ts`.
+2. **Lieve: la scheda del browser dice "Piattaforma competizioni" anche su "Pagina non trovata".** La specifica non chiede altro. Chi ha molte schede aperte, o usa un lettore di schermo, non capisce dal titolo che l'indirizzo è sbagliato. Dove: `web/src/PaginaNonTrovata.tsx`.
+3. **Lieve: con il testo ingrandito al 200% la pagina iniziale scorre di lato a 360 pixel.** Il contenuto diventa largo 437 pixel, perché la parola "competizioni" non va a capo. La specifica non parla di testo ingrandito. Se ne può parlare nel capitolo 2.6, con l'aspetto del sito. Dove: `web/src/stile.css`, riga 15.
+4. **Lieve: la proposta indica una cartella che non esiste.** Scrive `web/test/`, le prove stanno in `web/prove/`. Dove: `openspec/changes/prima-pagina/proposal.md`, sezione Impact.
 
-**Valutazione finale:** nessun problema critico, un avviso e quattro suggerimenti da considerare. La change si può archiviare.
+**Valutazione finale:** nessun problema critico, nessun avviso e quattro suggerimenti da considerare. La change si può archiviare.
 
 ## Che cosa può provare l'autore in cinque minuti
 
