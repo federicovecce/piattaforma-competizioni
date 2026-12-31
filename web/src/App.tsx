@@ -1,5 +1,7 @@
+import PaginaIniziale from './PaginaIniziale.tsx'
+
 function App() {
-  return <h1>Il sito funziona</h1>
+  return <PaginaIniziale />
 }
 
 export default App
