@@ -34,7 +34,7 @@ La risposta SHALL contenere solo i due campi previsti. Il motivo del guasto SHAL
 - **AND** il registro del servizio contiene una riga che dice che il database non risponde
 
 ### Requirement: Database scelto dalla configurazione
-Il servizio SHALL collegarsi al database indicato dalla stringa di connessione `Accessi`. Senza quella stringa non SHALL avviarsi.
+Il servizio SHALL collegarsi al database indicato dalla stringa di connessione `Accessi`. Senza quella stringa, o se è scritta male, non SHALL avviarsi.
 
 #### Scenario: Un altro database
 - **GIVEN** un secondo database con un nome diverso
@@ -45,3 +45,9 @@ Il servizio SHALL collegarsi al database indicato dalla stringa di connessione `
 - **GIVEN** nessuna stringa di connessione `Accessi`
 - **WHEN** si avvia il servizio
 - **THEN** il servizio si ferma con un errore che nomina `ConnectionStrings:Accessi`
+
+#### Scenario: Stringa scritta male
+- **GIVEN** una stringa di connessione `Accessi` che non si può leggere
+- **WHEN** si avvia il servizio
+- **THEN** il servizio si ferma con un errore che nomina `ConnectionStrings:Accessi`
+- **AND** né l'errore né il registro contengono la stringa o la password

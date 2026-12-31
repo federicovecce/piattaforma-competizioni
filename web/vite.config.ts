@@ -1,10 +1,19 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// La piattaforma accesa con "pnpm avvia".
+const piattaforma = 'http://localhost:8080'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   // Se la porta è occupata Vite si ferma e lo dice, invece di cambiarla in silenzio.
-  server: { port: 5173, strictPort: true },
-  preview: { port: 4173, strictPort: true },
+  server: {
+    port: 5173,
+    strictPort: true,
+    // Con "pnpm sito" le richieste alle altre parti passano alla piattaforma accesa.
+    proxy: { '/api': piattaforma, '/keycloak': piattaforma },
+  },
+  // "preview" copierebbe il "proxy" di "server". Nel container non serve: ci pensa Traefik.
+  preview: { port: 4173, strictPort: true, proxy: {} },
 })

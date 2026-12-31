@@ -20,3 +20,4 @@ Le prove usano porte fisse: gli agenti che lavorano insieme lanciano `pnpm contr
 Keycloak entra in `avvio-comune` e non ha una change sua: toccherebbe gli stessi file del servizio, quindi non potrebbe procedere insieme. `prova-insieme` è in più, perché servizio e pagina nascono separati.
 
 Specifiche approvate: 79e6e0f333e1deaef140997819375ce4cd72d55e
+Specifiche approvate: 3efe52ed8498ea655e521b001fd8b500ae22b8b8
