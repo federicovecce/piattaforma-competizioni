@@ -46,17 +46,18 @@ Valgono per tutta la piattaforma. Ogni funzione nuova le deve rispettare.
 2. **L'atleta fa da solo.** Ogni atleta può avere il suo account. Vede le gare in programma, si iscrive e paga da solo.
 3. **Ognuno per sé.** Un atleta agisce solo per sé: non può iscrivere un altro atleta.
 4. **Anche il club può iscrivere.** Un club può iscrivere i propri atleti.
-5. **Una sola federazione.** Un atleta sta in una sola federazione, con un solo account. Il passaggio a un'altra federazione non è previsto.
-6. **I minorenni.** Per un atleta minorenne agisce il tutore, cioè il genitore o l'adulto che ne è responsabile.
+5. **Chi paga la quota.** La quota è il prezzo dell'iscrizione. La paga l'atleta, oppure il club quando è il club a iscriverlo.
+6. **Una sola federazione.** Un atleta sta in una sola federazione, con un solo account. Il passaggio a un'altra federazione non è previsto.
+7. **I minorenni.** Per un atleta minorenne agisce il tutore, cioè il genitore o l'adulto che ne è responsabile.
 
 ## Che cosa resta fuori
 
 Queste cose non fanno parte del prodotto descritto qui:
 
 - i pagamenti con soldi veri: si paga solo in prova;
-- un'app da installare sul telefono: la piattaforma è un sito;
+- un'app da installare sul telefono;
 - i risultati in diretta, mentre la gara è in corso;
+- i certificati medici;
+- le fatture alle federazioni per l'uso della piattaforma;
 - le gare a squadre e i tornei fatti di più gare;
-- la raccolta e il controllo dei certificati medici;
-- gli avvisi automatici, per esempio con messaggi sul telefono;
-- le fatture alle federazioni per l'uso della piattaforma.
+- gli avvisi automatici.
