@@ -1,0 +1,13 @@
+{
+  "name": "piattaforma-competizioni",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=22.20.0" },
+  "scripts": {
+    "controlla": "pnpm run controlla:specifiche && pnpm run controlla:procedura",
+    "controlla:specifiche": "openspec validate --all --strict",
+    "controlla:procedura": "bash controlli/prova.sh"
+  },
+  "devDependencies": { "@fission-ai/openspec": "2.5.0" }
+}
