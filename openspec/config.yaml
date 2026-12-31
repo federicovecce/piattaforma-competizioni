@@ -13,7 +13,7 @@ rules:
     - Una sola cosa per change. Scrivi anche che cosa resta fuori.
   specs:
     - In ogni specifica nuova scrivi "## Purpose".
-    - Ogni requisito ha almeno un esempio che una persona può provare dalla pagina, e un caso in cui l'operazione viene rifiutata.
+    - Ogni requisito ha almeno un esempio che una persona può provare, dalla pagina quando esiste, e un caso in cui l'operazione viene rifiutata.
   tasks:
     - Ogni task comprende i suoi test e si può controllare da solo.
     - Non toccare file che appartengono a un'altra change dello stesso capitolo.

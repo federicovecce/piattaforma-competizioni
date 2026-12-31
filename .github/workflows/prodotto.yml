@@ -1,4 +1,4 @@
-# Lancia lo stesso comando che si usa sul proprio computer.
+# Lancia lo stesso comando che si usa sul proprio computer, più la prova dei controlli.
 name: Prodotto
 on:
   pull_request:
@@ -25,3 +25,5 @@ jobs:
           node-version: 24
       - run: npm install --global pnpm@12.31.0 && pnpm install --frozen-lockfile
       - run: pnpm controlla
+      - name: Prova dei controlli sulla procedura
+        run: pnpm prova:controlli

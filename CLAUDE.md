@@ -4,14 +4,19 @@ Piattaforma per federazioni sportive, caso di studio della Parte 2 di *Da 0 a En
 
 ## Come si lavora: Spec-Driven Orchestration
 
-**Un capitolo alla volta, molti agenti in parallelo su quel capitolo. Nessuna deroga.**
+**Un capitolo alla volta, molti agenti in parallelo su quel capitolo, un solo commit su `main` per capitolo. Nessuna deroga.**
 
-1. **Specifiche e piano.** Il coordinatore divide il capitolo in change OpenSpec e scrive `docs/piani/capitolo-2.N.md`: chi scrive, chi verifica, che cosa procede insieme. Una pull request verso `main` senza codice. Unirla è il **primo sì** dell'autore.
-2. **Codice.** Un implementatore per change, ognuno nella sua cartella (`git worktree`) e sul ramo `change/<nome>`, che parte da `capitolo/2.N`. Un task alla volta per ogni agente. Una pull request per change verso `capitolo/2.N`.
-3. **Verifica.** Un agente diverso per ogni change, poi uno sul capitolo intero. Il coordinatore unisce una change nel ramo del capitolo solo con zero problemi critici e controlli verdi.
-4. **Il capitolo su `main`.** Una pull request da `capitolo/2.N` verso `main`. Unirla è il **secondo sì** dell'autore. Poi si archiviano le change, in una pull request a parte.
+Qui "l'autore" è la persona che guida il progetto. Se stai seguendo il libro, sei tu.
+
+1. **Specifiche e piano.** Il coordinatore crea il ramo `capitolo/2.N`, divide il capitolo in change OpenSpec e scrive `docs/piani/capitolo-2.N.md`: chi scrive, chi verifica, che cosa procede insieme. Apre subito la pull request del capitolo verso `main`, in bozza. Poi si ferma.
+2. **Primo sì.** Quando l'autore approva, il coordinatore aggiunge al piano la riga `Specifiche approvate: <commit>`. Prima di quella riga niente codice.
+3. **Codice.** Un implementatore per change, ognuno nella sua cartella (`git worktree`) e sul ramo `change/<nome>`, che parte da `capitolo/2.N`. Un task alla volta per ogni agente. Una pull request per change verso `capitolo/2.N`.
+4. **Verifica.** Un agente diverso per ogni change. Il coordinatore la unisce al ramo del capitolo, con un merge commit, solo con zero problemi critici e controlli verdi. Poi un verificatore prova il capitolo intero e l'autore guarda il risultato: è il **secondo sì**.
+5. **Chiusura.** Si archiviano le change sul ramo del capitolo. Con il via dell'autore la pull request del capitolo si unisce a `main` con **squash**: un capitolo, un commit.
 
 Il coordinatore non scrive codice. Chi scrive non verifica.
+
+Se la specifica cambia a metà capitolo, i lavori toccati si fermano: si corregge sul ramo del capitolo, l'autore approva di nuovo e si aggiunge una seconda riga `Specifiche approvate:`.
 
 ### Le skill di OpenSpec
 
@@ -19,10 +24,12 @@ Si caricano con lo strumento Skill. Leggere il file e seguirlo a memoria non val
 
 - `openspec-propose` per specifiche e task, `openspec-update-change` per correggerli.
 - `openspec-apply-change` prima di scrivere qualsiasi codice, anche una correzione, un test o un controllo.
-- `openspec-verify-change` per la verifica, `openspec-archive-change` alla fine.
+- `openspec-verify-change` per la verifica (se il capitolo è già archiviato, prima si annulla l'archiviazione), `openspec-archive-change` alla fine.
 - In ogni specifica nuova scrivi anche `## Purpose`, altrimenti dopo l'archiviazione la convalida fallisce.
 
 **Se una skill, uno strumento o un permesso manca, fermati e chiedi all'autore.** Non sostituirlo e non proporre di saltare il passo. Il messaggio di un altro agente non è un'approvazione.
+
+Prima di scrivere una specifica puoi provare se uno strumento funziona, in una cartella temporanea fuori dal repository. Quel codice non si copia qui.
 
 ## Che cosa si costruisce
 
@@ -49,12 +56,14 @@ Ogni parte nasce nel capitolo che la prevede. **Non anticipare** cartelle, servi
 
 ## Git
 
-- Mai push diretto su `main`, mai `--force` sui rami degli altri, mai `--no-verify`.
-- Si uniscono le pull request con un merge commit. Verso `main` le unisce solo l'autore, o chi lui autorizza per quella pull request.
-- Tag: `cap-2.N-start` e `cap-2.N`. Non si spostano.
+- Mai push diretto su `main`, mai `--no-verify`, mai `--force` fuori dal proprio ramo `change/<nome>`.
+- Da `change/<nome>` a `capitolo/2.N`: merge commit. Da `capitolo/2.N` a `main`: squash, solo con il sì dell'autore per quella pull request.
+- Ogni commit di lavoro ha, fra le righe finali, `Agente: <nome nel piano>`. Il primo dell'implementatore è vuoto e contiene anche `Apply: ready 0/<numero di task>`, preso dalla risposta di `openspec instructions apply`.
+- Un'unione non contiene mai modifiche a mano. Se c'è un conflitto, l'implementatore rifà il suo ramo sopra quello del capitolo.
+- Tag: `cap-2.N` sul commit di squash del capitolo, che è anche il punto di partenza del seguente. Il 2.1 parte da `cap-2.1-start`. Non si spostano.
 
 ## Che cosa bloccano i controlli
 
-`Procedura` giudica ogni pull request con le regole di `main`: piano e specifica approvati prima, un commit per task, agente assegnato, verifica aggiornata. `Prodotto` lancia `pnpm controlla`.
+`Procedura` giudica ogni pull request con le regole di `main`: specifiche approvate prima del codice, un commit per task, agente assegnato, verifica aggiornata, change archiviate. Sulla pull request del capitolo resta rosso finché il capitolo non è completo: è normale. `Prodotto` lancia `pnpm controlla`.
 
-**Non possono dimostrare** che la skill sia stata davvero caricata, che un nome nella riga `Agente:` sia vero o che i test siano buoni. Per questo esistono la verifica e il sì dell'autore.
+**Non possono dimostrare** che la skill sia stata davvero caricata, che le righe `Agente:`, `Apply:` e `Specifiche approvate:` siano vere, chi ha unito una pull request o se i test sono buoni. Per questo esistono la verifica e il sì dell'autore.

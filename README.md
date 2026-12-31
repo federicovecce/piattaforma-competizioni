@@ -27,7 +27,9 @@ pnpm install
 pnpm controlla
 ```
 
-L'ultima riga deve dire che tutte le prove sono andate come previsto.
+Il comando convalida le specifiche. All'inizio non ce ne sono, e lo dice.
+
+Con `pnpm prova:controlli` puoi provare anche i controlli sulle pull request: dura qualche minuto e alla fine dice se è andato tutto come previsto.
 
 ## Licenza
 

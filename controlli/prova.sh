@@ -1,95 +1,131 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Prova dei controlli su un repository temporaneo, con OpenSpec vero.
 set -u
 QUI=$(cd "$(dirname "$0")" && pwd); OS=${OPENSPEC:-openspec}; export OPENSPEC_TELEMETRY=0
-T=$(mktemp -d); cd "$T"; trap 'rm -rf "$T"' EXIT; ko=0; n=0
-git init -q -b main .; git config user.name prova; git config user.email prova@example.invalid
+T=$(mktemp -d); cd "$T" || exit 2; trap 'rm -rf "$T"' EXIT; ko=0; n=0
+git init -q .; git symbolic-ref HEAD refs/heads/main; git config user.name prova; git config user.email prova@example.invalid
 $OS init --tools claude --scope project --no-animation . >/dev/null 2>&1; echo ciao > README.md
-git add -A; git commit -qm inizio
-attendi() { # atteso(0|1) descrizione base ramo arrivo nome-del-ramo [testo]
+git add -A; git commit -qm inizio; git update-ref refs/remotes/origin/main main
+
+attendi() { # atteso(0|1) descrizione base ramo arrivo nome-del-ramo [testo atteso]
   n=$((n+1)); out=$(node "$QUI/controlla-change.mjs" "$3" "$4" "$5" "$6" 2>&1); e=$?
-  if [ $e = "$1" ] && { [ -z "${7:-}" ] || grep -qF -- "$7" <<<"$out"; }; then echo "ok    $2"; else echo "KO    $2 (uscita $e)"; echo "$out"; ko=1; fi; }
-spec() { $OS new change $1 >/dev/null 2>&1; mkdir -p openspec/changes/$1/specs/$1
-  printf '## Why\n\nServe un elenco della federazione, oggi assente.\n\n## What Changes\n\n- Elenco\n\n## Impact\n\n- Anagrafiche\n' > openspec/changes/$1/proposal.md
-  printf '## Purpose\n\nMostrare i dati della federazione alle persone che possono vederli.\n\n## ADDED Requirements\n\n### Requirement: %s\nThe system SHALL mostrare i dati.\n\n#### Scenario: Elenco\n- **GIVEN** un club\n- **WHEN** apro la pagina\n- **THEN** lo vedo\n' "$1" > openspec/changes/$1/specs/$1/spec.md
-  printf '## 1. Lavoro\n\n- [ ] 1.1 Tabella\n- [ ] 1.2 Pagina\n' > openspec/changes/$1/tasks.md; }
+  if [ $e = "$1" ] && { [ -z "${7:-}" ] || grep -qF -- "$7" <<<"$out"; }; then echo "ok    $2"
+  else echo "KO    $2 (uscita $e)"; echo "$out"; ko=1; fi; }
+sostituisci() { perl -pi -e "$1" "$2"; }
+spec() { $OS new change "$1" >/dev/null 2>&1; mkdir -p "openspec/changes/$1/specs/$1"
+  printf '## Why\n\nServe un elenco della federazione, oggi assente.\n\n## What Changes\n\n- Elenco\n\n## Impact\n\n- Anagrafiche\n' > "openspec/changes/$1/proposal.md"
+  printf '## Purpose\n\nMostrare i dati della federazione alle persone che possono vederli.\n\n## ADDED Requirements\n\n### Requirement: %s\nThe system SHALL mostrare i dati.\n\n#### Scenario: Elenco\n- **GIVEN** un club\n- **WHEN** apro la pagina\n- **THEN** lo vedo\n' "$1" > "openspec/changes/$1/specs/$1/spec.md"
+  printf '## 1. Lavoro\n\n- [ ] 1.1 Tabella\n- [ ] 1.2 Pagina\n' > "openspec/changes/$1/tasks.md"; }
 riga() { echo "| \`$1\` | $2 | \`implementatore-$1\` | \`verificatore-$1\` |"; }
-piano() { mkdir -p docs/piani; { printf '# Piano\n\n| Change | Dipende da | Implementatore | Verificatore |\n|---|---|---|---|\n'; cat; } > docs/piani/capitolo-$1.md; }
-chiudi() { sed -i "s/- \[ \] $2/- [x] $2/" openspec/changes/$1/tasks.md; }
+P=docs/piani/capitolo-2.7.md
+piano() { mkdir -p docs/piani; { printf '# Piano\n\n| Change | Dipende da | Implementatore | Verificatore |\n|---|---|---|---|\n'; cat; printf '\nVerificatore del capitolo: `verificatore-capitolo`\n'; } > $P; }
+approva() { printf '\nSpecifiche approvate: %s\n' "$(git rev-parse HEAD)" >> $P; salva approvate; }
+chiudi() { sostituisci "s/- \[ \] $2/- [x] $2/" "openspec/changes/$1/tasks.md"; }
 rapporto() { printf 'Commit verificato: %s\nProblemi critici: %s\nControlli non eseguiti: 0\n' "$2" "${3:-0}" > "$1"; }
 salva() { git add -A; git commit -qm "$1" ${2:+-m "Agente: $2"}; }
-lavora() { # change: due task e verifica
-  mkdir -p src; echo 1 > src/$1-a.cs; chiudi $1 1.1; salva t1 implementatore-$1; echo 2 > src/$1-b.cs; chiudi $1 1.2; salva t2 implementatore-$1
-  rapporto openspec/changes/$1/verifica.md $(git rev-parse HEAD); salva verifica verificatore-$1; }
-
-# Specifica e piano
-git switch -qc a main; mkdir src; echo 1 > src/a.cs; salva x
-attendi 1 "codice diretto verso main" main a main a "solo dal ramo capitolo"
-attendi 1 "codice senza piano approvato" main a capitolo/2.7 change/club "non è ancora approvato"
-git switch -qc b main; mkdir -p openspec/changes/a-mano; echo '- [ ] 1.1 x' > openspec/changes/a-mano/tasks.md; riga a-mano nessuna | piano 2.7; echo 'Perché in sequenza: una sola funzione molto piccola.' >> docs/piani/capitolo-2.7.md; salva x
-attendi 1 "change scritta a mano, senza openspec new change" main b main b "non è nata"
-git switch -qc spec main; spec club; spec atleti; spec tessere; salva spec
-attendi 1 "specifiche senza piano" main spec main spec "non è assegnata in nessun piano"
-{ riga club nessuna; riga atleti '`club`'; riga tessere '`atleti`'; } | piano 2.7; salva piano
-attendi 1 "tutto in sequenza senza motivo" main spec main spec "niente procede in parallelo"
-{ riga club nessuna; riga atleti nessuna; riga tessere '`club`, `atleti`'; } | piano 2.7; salva piano
-attendi 0 "specifiche e piano con due change in parallelo" main spec main spec
-git switch -qc s2 spec; sed -i 's/verificatore-club/implementatore-club/' docs/piani/capitolo-2.7.md; salva x
-attendi 1 "chi scrive verifica se stesso" main s2 main s2 "verificata da chi la scrive"
-git switch -qc s3 spec; sed -i 's/implementatore-atleti/implementatore-club/' docs/piani/capitolo-2.7.md; salva x
-attendi 1 "un solo implementatore per due change" main s3 main s3 "ha più di una change"
-git switch -qc s4 spec; spec gare; riga gare nessuna | piano 2.8; echo 'Perché in sequenza: una sola funzione molto piccola.' >> docs/piani/capitolo-2.8.md; salva x
-attendi 1 "due capitoli aperti insieme" main s4 main s4 "Un solo capitolo alla volta"
-$OS validate --all --strict >/dev/null 2>&1 && echo "ok    openspec validate accetta le specifiche" || { echo "KO    validate"; ko=1; }
-git switch -q main; git merge -q --no-ff -m approvata spec; git branch capitolo/2.7
-
-# Due change in parallelo, da due copie di lavoro
+avvia() { git commit -q --allow-empty -m avvio -m "Apply: ready 0/2
+Agente: implementatore-$1"; }
+verifica() { rapporto "openspec/changes/$1/verifica.md" "$(git rev-parse HEAD)"; salva verifica "verificatore-$1"; }
+lavora() { avvia "$1"; mkdir -p src; echo 1 > "src/$1-a.cs"; chiudi "$1" 1.1; salva t1 "implementatore-$1"; echo 2 > "src/$1-b.cs"; chiudi "$1" 1.2; salva t2 "implementatore-$1"; verifica "$1"; }
 C=capitolo/2.7
+cambio() { attendi "$1" "$2" $C "$3" $C "change/${4:-club}" "${5:-}"; }
+intero() { attendi "$1" "$2" main "$3" main $C "${4:-}"; }
+
+# Il piano e il primo sì
+git switch -qc a main; mkdir src; echo 1 > src/a.cs; salva x
+attendi 1 "codice da un ramo qualsiasi verso main" main a main a "Pull request ammesse"
+intero 1 "capitolo senza piano" a "Manca il piano"
+git switch -qc $C main; spec club; spec atleti; spec tessere
+{ riga club nessuna; riga atleti '`club`'; riga tessere '`atleti`'; } | piano; salva piano
+intero 1 "tutto in sequenza senza motivo" $C "niente procede in parallelo"
+{ riga club nessuna; riga atleti nessuna; riga tessere '`club`, `atleti`'; } | piano; salva piano
+$OS validate --all --strict >/dev/null 2>&1 && echo "ok    openspec validate accetta le specifiche" || { echo "KO    validate"; ko=1; }
+git switch -qc s1 $C; sostituisci 's/verificatore-club/implementatore-club/' $P; salva x
+intero 1 "chi scrive verifica se stesso" s1 "verificata da chi la scrive"
+git switch -qc s2 $C; sostituisci 's/implementatore-atleti/implementatore-club/' $P; salva x
+intero 1 "un solo implementatore per due change" s2 "ha più di una change"
+git switch -qc s3 $C; sostituisci 's/`club`, `atleti`/club/' $P; salva x
+intero 1 "riga del piano scritta male" s3 "riga non riconosciuta"
+git switch -qc s4 $C; sostituisci 's/`verificatore-capitolo`/`implementatore-club`/' $P; salva x
+intero 1 "il capitolo verificato da chi ha scritto" s4 "ha scritto codice"
+git switch -qc s5 $C; lavora club
+cambio 1 "codice prima del primo sì" s5 club "Specifiche approvate"
+git switch -qc s6 $C; mkdir -p openspec/changes/a-mano; echo '- [ ] 1.1 x' > openspec/changes/a-mano/tasks.md; { riga a-mano nessuna; riga club nessuna; } | piano; salva x; approva; echo x > src.cs; salva x
+intero 1 "change scritta a mano, senza openspec new change" s6 "non è nata"
+git switch -q $C; approva
+
+# Due change in parallelo
 git switch -qc change/club $C; lavora club
 git switch -qc change/atleti $C; lavora atleti
-attendi 0 "change club" $C change/club $C change/club
-attendi 0 "change atleti, aperta nello stesso momento" $C change/atleti $C change/atleti
+cambio 0 "change club" change/club
+cambio 0 "change atleti, aperta nello stesso momento" change/atleti atleti
 git switch -qc t1 $C; lavora tessere
-attendi 1 "dipendenza non ancora finita" $C t1 $C change/tessere "non è ancora finita"
-git switch -qc e change/club; echo 3 > src/club-b.cs; salva ritocco implementatore-club
-attendi 1 "codice cambiato senza chiudere un task" $C e $C change/club "chiude 0 task"
-git switch -qc f $C; mkdir -p src; echo 1 > src/x.cs; chiudi club 1.1; chiudi club 1.2; salva t implementatore-club; rapporto openspec/changes/club/verifica.md $(git rev-parse HEAD); salva v verificatore-club
-attendi 1 "due task in un commit" $C f $C change/club "chiude 2 task"
-git switch -qc g change/club; sed -i 's/mostrare/nascondere/' openspec/changes/club/specs/club/spec.md; salva x
-attendi 1 "specifica cambiata insieme al codice" $C g $C change/club "non si cambia insieme"
-git switch -qc h change/club; sed -i 's/1.2 Pagina/1.2 Altro/' openspec/changes/club/tasks.md; salva x
-attendi 1 "testo dei task cambiato" $C h $C change/club "diverso da quello approvato"
-git switch -qc i change/club; rapporto openspec/changes/club/verifica.md $(git rev-parse HEAD~1) 2; salva x verificatore-club
-attendi 1 "verifica con problemi critici" $C i $C change/club "zero problemi critici"
-git switch -qc j change/club~1; attendi 1 "senza verifica" $C j $C change/club "Manca la verifica"
-rapporto openspec/changes/club/verifica.md $(git rev-parse HEAD); salva v implementatore-club
-attendi 1 "rapporto firmato da chi ha scritto" $C j $C change/club "deve venire da verificatore-club"
-git switch -qc k $C; mkdir -p src; echo 1 > src/k.cs; chiudi club 1.1; salva t implementatore-atleti
-attendi 1 "codice di un agente non assegnato" $C k $C change/club "deve venire da implementatore-club"
-attendi 1 "task ancora aperti" $C k $C change/club "task aperti 1"
+cambio 1 "dipendenza non ancora finita" t1 tessere "non è ancora finita"
+git switch -qc e1 change/club; echo 3 > src/club-b.cs; salva ritocco implementatore-club
+cambio 1 "codice cambiato senza chiudere un task" e1 club "chiude 0 task"
+git switch -qc e2 change/club; sostituisci 's/\[x\] 1.2/[ ] 1.2/' openspec/changes/club/tasks.md; salva riapre; echo 3 > src/club-b.cs; chiudi club 1.2; salva corregge implementatore-club
+cambio 1 "correzione senza ripetere la verifica" e2 club "non riguarda il codice finale"
+verifica club; cambio 0 "correzione verificata di nuovo" e2
+git switch -qc e3 $C; avvia club; mkdir -p src; echo 1 > src/x.cs; chiudi club 1.1; chiudi club 1.2; salva t implementatore-club; verifica club
+cambio 1 "due task in un commit" e3 club "chiude 2 task"
+git switch -qc e4 $C; avvia club; chiudi club 1.1; salva t; chiudi club 1.2; salva t implementatore-club; verifica club
+cambio 1 "spunte senza firma" e4 club "deve venire da implementatore-club"
+git switch -qc e5 change/club; sostituisci 's/mostrare/nascondere/' openspec/changes/club/specs/club/spec.md; salva x
+cambio 1 "specifica cambiata insieme al codice" e5 club "non appartiene a questo lavoro"
+git switch -qc e6 change/club; sostituisci 's/1.2 Pagina/1.2 Altro/' openspec/changes/club/tasks.md; salva x
+cambio 1 "testo dei task cambiato" e6 club "diversa da quella approvata"
+git switch -qc e7 change/club; rapporto openspec/changes/club/verifica.md "$(git rev-parse HEAD~1)" 2; salva x verificatore-club
+cambio 1 "verifica con problemi critici" e7 club "zero problemi critici"
+git switch -qc e8 change/club~1; cambio 1 "senza verifica" e8 club "Manca la verifica"
+rapporto openspec/changes/club/verifica.md "$(git rev-parse HEAD)"; salva v implementatore-club
+cambio 1 "rapporto firmato da chi ha scritto" e8 club "deve venire da verificatore-club"
+git switch -qc e9 $C; mkdir -p src; echo 1 > src/k.cs; chiudi club 1.1; salva t implementatore-club
+cambio 1 "codice senza avviare apply" e9 club "prima dell'avvio di apply"
+cambio 1 "task ancora aperti" e9 club "ci sono task aperti"
+git switch -qc e10 change/club; mkdir -p docs/app; echo 1 > docs/app/server.mjs; salva x implementatore-club
+cambio 1 "codice nascosto fra i documenti" e10 club "chiude 0 task"
 
 # Il capitolo si ricompone
 git switch -q $C; git merge -q --no-ff -m club change/club; git merge -q --no-ff -m atleti change/atleti && echo "ok    le due change si uniscono senza conflitti"
 git switch -qc change/tessere $C; lavora tessere
-attendi 0 "change dipendente, dopo le altre" $C change/tessere $C change/tessere
-git switch -q $C; attendi 1 "capitolo intero con una change aperta" main $C main $C '"tessere": task aperti'
-git merge -q --no-ff -m tessere change/tessere
-attendi 1 "capitolo senza verifica d'insieme" main $C main $C "Manca la verifica: docs/piani"
-rapporto docs/piani/capitolo-2.7-verifica.md $(git rev-parse HEAD); salva "verifica capitolo" verificatore-capitolo
-attendi 0 "capitolo intero verso main" main $C main $C
-git switch -qc u $C; git reset -q --hard HEAD~1; git merge -q --no-ff --no-commit main 2>/dev/null; git switch -qc w main; echo z >> README.md; salva doc; git switch -q u
-git merge -q --no-ff --no-commit w 2>/dev/null; echo nascosto > src/n.cs; salva unione
-attendi 1 "codice nascosto in un commit di unione" main u main $C "commit di unione"
-
-# Chiusura
-git switch -qc m main; $OS archive club --yes --no-validate >/dev/null 2>&1; salva x
-attendi 1 "archiviata con task aperti" main m main m "non si può archiviare"
-git switch -qc l main; echo x >> CLAUDE.md; salva x
-attendi 1 "regole cambiate senza change" main l main l "solo dal ramo capitolo"
-git switch -q main; git merge -q --no-ff -m "capitolo 2.7" $C
-git switch -qc p main; for c in club atleti tessere; do $OS archive $c --yes >/dev/null 2>&1; done; salva archivio
-attendi 0 "archiviazione delle tre change" main p main p
+cambio 0 "change dipendente, dopo le altre" change/tessere tessere
+intero 1 "capitolo con una change aperta" $C '"tessere": ci sono task aperti'
+git switch -qc f1 $C; lavora tessere
+intero 1 "codice scritto sul ramo del capitolo" f1 "senza passare da una change"
+git switch -q $C; git merge -q --no-ff -m tessere change/tessere; PRIMA=$(git rev-parse HEAD)
+intero 1 "capitolo senza verifica d'insieme" $C "Manca la verifica di tutto il capitolo"
+R=docs/piani/capitolo-2.7-verifica.md
+git switch -qc f2 $C; rapporto $R "$PRIMA"; salva v implementatore-club
+intero 1 "verifica d'insieme firmata da chi ha scritto" f2 "deve venire da verificatore-capitolo"
+git switch -q $C; rapporto $R "$PRIMA"; salva v verificatore-capitolo
+intero 1 "change non archiviate" $C "non è archiviata"
+VERIFICATO=$(git rev-parse HEAD)
+for c in club atleti tessere; do $OS archive $c --yes >/dev/null 2>&1; done; salva archivio
+intero 0 "capitolo intero, archiviato nella stessa pull request" $C
 $OS validate --archived >/dev/null 2>&1 && $OS validate --all --strict >/dev/null 2>&1 && echo "ok    openspec validate dopo l'archivio" || { echo "KO    validate dopo l'archivio"; ko=1; }
-git switch -qc q main; echo altro >> openspec/specs/x.md 2>/dev/null || { mkdir -p openspec/specs; echo altro > openspec/specs/x.md; }; salva x
-attendi 1 "specifiche principali cambiate a mano" main q main q "solo quando si archivia"
-[ $ko = 0 ] && echo "Tutte le prove sono andate come previsto: $n casi più 3 di OpenSpec e Git."; exit $ko
+git switch -qc f3 $C; echo altro >> openspec/specs/club/spec.md; salva x
+intero 1 "specifiche principali cambiate a mano" f3 "senza archiviare"
+git switch -qc f4 $C; echo piano > docs/piani/capitolo-2.8.md; salva x
+intero 1 "due capitoli nella stessa pull request" f4 "Un solo capitolo alla volta"
+git switch -qc f5 $C; git switch -qc lato $C; echo z >> README.md; salva doc; git switch -q f5
+git merge -q --no-ff --no-commit lato 2>/dev/null; echo vecchio > src/club-a.cs; salva unione
+intero 1 "codice nascosto in un'unione" f5 "modifiche fatte a mano"
+
+# Un difetto trovato dopo l'archiviazione
+git switch -qc f6 $C; git revert --no-edit HEAD >/dev/null 2>&1; git switch -qc f6b; sostituisci 's/\[x\] 1.2/[ ] 1.2/' openspec/changes/club/tasks.md; salva riapre
+echo 9 > src/club-b.cs; chiudi club 1.2; salva corregge implementatore-club; verifica club; git switch -q f6; git merge -q --no-ff -m corretta f6b
+rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo; for c in club atleti tessere; do $OS archive $c --yes >/dev/null 2>&1; done; salva archivio
+intero 0 "difetto corretto dopo l'archiviazione" f6
+
+# Una specifica corretta a metà capitolo, con un nuovo sì
+git switch -qc g "$PRIMA"; sostituisci 's/una pagina/la pagina/; s/apro la pagina/apro la pagina dei club/' openspec/changes/club/specs/club/spec.md; salva "specifica corretta"
+rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo
+intero 1 "specifica corretta senza un nuovo sì" g "diversa da quella approvata"
+git reset -q --hard HEAD~1; approva; rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo; for c in club atleti tessere; do $OS archive $c --yes >/dev/null 2>&1; done; salva archivio
+intero 0 "specifica corretta e approvata di nuovo" g
+
+# Un capitolo, un commit
+git switch -q main; git merge -q --squash $C >/dev/null; git commit -qm "Capitolo 2.7"; [ "$(git rev-list --count main)" = 2 ] && [ -z "$(git diff main $C)" ] && echo "ok    su main c'è un solo commit per il capitolo" || { echo "KO    squash"; ko=1; }
+git update-ref refs/remotes/origin/main main; git switch -qc capitolo/2.8 main; P=docs/piani/capitolo-2.8.md; spec gare; spec calendario; { riga gare nessuna; riga calendario nessuna; } | piano; salva piano; approva
+git switch -qc change/gare; lavora gare; attendi 0 "il capitolo seguente riparte da main" capitolo/2.8 change/gare capitolo/2.8 change/gare
+[ $ko = 0 ] && echo "Tutte le prove sono andate come previsto: $n casi, più quelle su OpenSpec e Git."; exit $ko
