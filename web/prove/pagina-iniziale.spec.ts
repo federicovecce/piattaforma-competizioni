@@ -34,3 +34,18 @@ test('Lettore di schermo', async ({ page }) => {
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'it')
 })
+
+test('Schermo piccolo', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/')
+
+  // "ratio: 1" chiede che l'elemento sia tutto dentro lo schermo, non solo in parte.
+  await expect(page.locator('h1')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('h1 + p')).toBeInViewport({ ratio: 1 })
+
+  // Se il contenuto è più largo del suo spazio, la pagina scorre di lato o il testo è tagliato.
+  for (const elemento of ['html', 'h1', 'p']) {
+    const avanza = await page.locator(elemento).evaluate((e) => e.scrollWidth - e.clientWidth)
+    expect(avanza, `"${elemento}" è più largo del suo spazio`).toBe(0)
+  }
+})
