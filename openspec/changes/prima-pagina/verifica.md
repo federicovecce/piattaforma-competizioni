@@ -1,4 +1,4 @@
-Commit verificato: 2c248bb82cb692e765ef077628fbc6987909acd3
+Commit verificato: 778ece2d1d690b1433f6d9f0ae809103aa735ef5
 Problemi critici: 0
 Controlli non eseguiti: 0
 
@@ -10,11 +10,24 @@ Verificatore: `verificatore-pagina`, che non ha scritto né la change né il cod
 
 | Dimensione | Esito |
 |---|---|
-| Completezza | 3 task su 3, 4 requisiti |
+| Completezza | 4 task su 4, 4 requisiti |
 | Correttezza | 4 requisiti su 4 realizzati, 7 esempi su 7 con una prova |
 | Coerenza | Decisioni del design rispettate |
 
 **Non applicabili:** database separabile e isolamento fra federazioni. Non ci sono dati né servizi.
+
+## Il README, task 3.1
+
+| Prova | Esito |
+|---|---|
+| Ogni cartella e ogni file della tabella esiste | sì, tutti e 8 |
+| "Dove siamo" nomina la prima pagina e il documento di prodotto | sì |
+| "Dove siamo" descrive ciò che c'è adesso | sì. La pagina iniziale, "Pagina non trovata" e l'assenza delle funzioni corrispondono al sito |
+| Le parti cambiate sono solo "Dove siamo" e la tabella | sì. L'intestazione diventa "Cartella o file", perché la tabella elenca anche due file |
+
+## Che cosa vale dalla prova precedente
+
+Il sito aperto nel browser, i casi storti e i guasti li ho provati sul commit `2c248bb`. Da allora `web/`, le versioni delle librerie e i comandi in `package.json` sono identici: l'ho controllato con Git. Per questo non li ho ripetuti. Sul commit verificato ho rilanciato `pnpm controlla`, che passa con 8 prove su 8, e `pnpm audit`.
 
 ## Gli esempi, provati aprendo il sito
 
@@ -68,10 +81,11 @@ Altre prove: `pnpm audit` non trova vulnerabilità note; nel file delle versioni
 
 ## Che cosa ho solo letto
 
-- **Controlli su GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso perché il rapporto di verifica va rifatto sull'ultimo codice.
+- **Controlli su GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso perché manca questo rapporto sull'ultimo lavoro.
 - **`.github/workflows/` e `controlli/`.** La change non li tocca. Rispetto a `main` cambiano solo le due righe di `prodotto.yml` arrivate con `progetto-del-sito`.
-- **Commit.** Il primo è vuoto, con `Apply: ready 0/3`, e viene dopo la seconda riga `Specifiche approvate:`. Seguono tre commit, uno per task. La correzione della prova riapre il task 1.2, poi ha il suo commit vuoto con `Apply: ready 2/3` e un commit che lo chiude. Tutti hanno `Agente: implementatore-pagina`, come nel piano.
-- **Skill.** Il coordinatore riferisce che l'implementatore dichiara di averle caricate con lo strumento Skill, anche per la correzione. Non posso dimostrarlo.
+- **Commit.** Il primo è vuoto, con `Apply: ready 0/3`, e viene dopo le prime due righe `Specifiche approvate:`. Seguono tre commit, uno per task. La correzione della prova riapre il task 1.2, poi ha il suo commit vuoto con `Apply: ready 2/3` e un commit che lo chiude. Per il README la terza riga `Specifiche approvate:` (`ca33d5f`) viene prima del commit vuoto con `Apply: ready 3/4` e del commit che chiude il task 3.1. Tutti hanno `Agente: implementatore-pagina`, come nel piano.
+- **Approvazione del task 3.1.** La descrizione della pull request 2 cita il messaggio dell'autore. Non ho letto la conversazione.
+- **Skill.** Il coordinatore riferisce che l'implementatore dichiara di averle caricate con lo strumento Skill, anche per la correzione e per il README. Non posso dimostrarlo.
 - **Design.** Due componenti e una scelta in `web/src/App.tsx`, un solo file di stile, caratteri del sistema, nessuna dipendenza nuova, una prova per esempio con lo stesso nome.
 - **Codice in più.** Niente di rilevante: la frase di spiegazione in "Pagina non trovata" non è nella specifica, ma serve allo scopo che la specifica dichiara.
 
@@ -79,14 +93,12 @@ Altre prove: `pnpm audit` non trova vulnerabilità note; nel file delle versioni
 
 ## Problemi
 
-Nessuno critico, nessuno medio, quattro lievi.
+Nessuno critico, nessuno medio, tre lievi.
 
 1. **Lieve: nessuna prova guarda "Pagina non trovata" sul telefono.** La proposta dice che le due pagine si leggono dal telefono, la specifica lo chiede solo per quella iniziale. A mano funziona. Dove: `web/prove/indirizzi-del-sito.spec.ts`.
 2. **Lieve: la scheda del browser dice "Piattaforma competizioni" anche su "Pagina non trovata".** La specifica non chiede altro. Chi ha molte schede aperte, o usa un lettore di schermo, non capisce dal titolo che l'indirizzo è sbagliato. Dove: `web/src/PaginaNonTrovata.tsx`.
 3. **Lieve: con il testo ingrandito al 200% la pagina iniziale scorre di lato a 360 pixel.** Il contenuto diventa largo 437 pixel, perché la parola "competizioni" non va a capo. La specifica non parla di testo ingrandito. Se ne può parlare nel capitolo 2.6, con l'aspetto del sito. Dove: `web/src/stile.css`, riga 15.
-4. **Lieve: la proposta indica una cartella che non esiste.** Scrive `web/test/`, le prove stanno in `web/prove/`. Dove: `openspec/changes/prima-pagina/proposal.md`, sezione Impact.
-
-**Valutazione finale:** nessun problema critico, nessun avviso e quattro suggerimenti da considerare. La change si può archiviare.
+**Valutazione finale:** nessun problema critico, nessun avviso e tre suggerimenti da considerare. La change si può archiviare.
 
 ## Che cosa può provare l'autore in cinque minuti
 
@@ -95,3 +107,4 @@ Nessuno critico, nessuno medio, quattro lievi.
 3. Stringi la finestra, o usa la vista telefono del browser a 360 pixel: niente deve scorrere di lato.
 4. Aggiungi `/non-esiste` all'indirizzo, premi Tab e poi Invio: torni alla pagina iniziale.
 5. Ferma il sito con Ctrl+C e lancia `pnpm controlla`: deve finire con `8 passed`. Cambia il titolo in `web/src/PaginaIniziale.tsx` e rilancialo: deve fallire. Poi rimetti il titolo.
+6. Leggi "Dove siamo" e la tabella nel README: devono dire ciò che hai appena visto.

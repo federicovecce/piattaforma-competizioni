@@ -11,4 +11,4 @@
 
 ## 3. Il README
 
-- [ ] 3.1 Aggiorna in `README.md` "Dove siamo" e la tabella delle cartelle: nomina la prima pagina e `docs/prodotto.md`. Verifica: ogni cartella e ogni file nominati esistono, e il testo descrive ciò che c'è adesso
+- [x] 3.1 Aggiorna in `README.md` "Dove siamo" e la tabella delle cartelle: nomina la prima pagina e `docs/prodotto.md`. Verifica: ogni cartella e ogni file nominati esistono, e il testo descrive ciò che c'è adesso
