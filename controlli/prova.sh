@@ -122,7 +122,9 @@ intero 1 "codice nascosto in un'unione" f5 "modifiche fatte a mano"
 
 # Le regole cambiano mentre il capitolo è aperto
 git switch -qc nuove main; echo regola >> CLAUDE.md; salva regola; git switch -qc h1 $C; git merge -q --no-ff -m main nuove
-attendi 0 "regole di main aggiornate a metà capitolo" nuove h1 main $C
+attendi 1 "main aggiornato senza riprovare il capitolo" nuove h1 main $C "non riguarda il codice finale"
+rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo
+attendi 0 "main aggiornato e capitolo riprovato" nuove h1 main $C
 git switch -qc h2 $C; mkdir -p controlli; echo x > controlli/x.mjs; salva x
 intero 1 "controlli cambiati dal capitolo" h2 "solo da un ramo regole/"
 
