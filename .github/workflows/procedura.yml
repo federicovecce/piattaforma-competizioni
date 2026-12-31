@@ -1,9 +1,9 @@
 # Giudica se una pull request rispetta il ciclo di lavoro.
-# Gira con le regole di main: una pull request non può cambiare il proprio giudice.
-# Il contenuto della pull request si legge soltanto, non si esegue mai.
+# Usa il programma e le versioni di main, non quelli della pull request, che si legge soltanto.
+# Questo file invece arriva dalla pull request: Prodotto controlla che non sia stato cambiato.
 name: Procedura
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited]
 permissions:
   contents: read
