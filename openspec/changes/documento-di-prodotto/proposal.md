@@ -16,8 +16,17 @@ Prima di costruire serve un accordo su che cosa fa la piattaforma, per chi e che
   - più federazioni usano la stessa piattaforma e nessuna vede i dati delle altre;
   - ogni atleta può avere il suo account, vede le gare in programma, si iscrive e paga da solo, e agisce solo per sé;
   - anche un club può iscrivere i propri atleti;
+  - la quota la paga l'atleta, oppure il club quando è il club a iscriverlo;
   - un atleta sta in una sola federazione, con un solo account, e il passaggio a un'altra non è previsto;
   - per un minorenne agisce il tutore.
+- Che cosa resta fuori dal prodotto, da scrivere voce per voce:
+  - i pagamenti con soldi veri: si paga solo in prova;
+  - un'app da installare sul telefono;
+  - i risultati in diretta, mentre la gara è in corso;
+  - i certificati medici;
+  - le fatture alle federazioni per l'uso della piattaforma;
+  - le gare a squadre e i tornei fatti di più gare;
+  - gli avvisi automatici.
 
 **Resta fuori da questa change:** qualsiasi codice, le scelte tecniche (stanno in `CLAUDE.md`) e il dettaglio delle funzioni, che nasce nella specifica di ogni capitolo.
 
