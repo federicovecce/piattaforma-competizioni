@@ -30,6 +30,40 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # L'accesso delle persone. Salva i suoi dati nella propria area del database.
+  keycloak:
+    image: keycloak/keycloak:26.8.4
+    # Modalità di sviluppo: accetta http. Per un sito pubblico non va bene.
+    command: start-dev
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://database/piattaforma
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env}
+      # L'amministratore di Keycloak, creato al primo avvio.
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PASSWORD_ADMIN_KEYCLOAK:?manca. Copia .env.example in .env}
+      # Risponde sotto /keycloak e si fida dell'indirizzo che gli comunica Traefik.
+      KC_HTTP_RELATIVE_PATH: /keycloak
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+    healthcheck:
+      # L'immagine non ha curl: la richiesta si scrive a mano con bash.
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/localhost/9000
+          printf 'GET /keycloak/health/ready HTTP/1.0\r\n\r\n' >&3
+          grep --quiet '200 OK' <&3
+      start_period: 180s
+      start_interval: 1s
+
   database:
     image: postgres:18.7
     environment:

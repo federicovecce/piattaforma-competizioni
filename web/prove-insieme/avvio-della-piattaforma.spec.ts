@@ -46,6 +46,15 @@ test('Primo avvio', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Piattaforma competizioni')
 })
 
+test('Keycloak dallo stesso indirizzo', async ({ page }) => {
+  await page.goto('/keycloak/admin/')
+
+  await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
+  await expect(page.getByLabel('Username')).toBeVisible()
+  // Dopo i vari passaggi l'indirizzo è ancora quello della piattaforma.
+  expect(page.url()).toContain(`${indirizzo}/keycloak/`)
+})
+
 test('Indirizzo sbagliato', async ({ page }) => {
   await page.goto('/non-esiste')
 
@@ -68,11 +77,11 @@ test('Ognuno nella propria area', () => {
 })
 
 test('Area di un altro', () => {
-  sql('keycloak', 'create table keycloak.prova (testo text)')
-  // La tabella dell'altra area esiste: l'ha creata la prova precedente.
+  // Le due tabelle esistono: la prima è di Keycloak, la seconda l'ha creata la prova precedente.
+  expect(sql('keycloak', 'select name from keycloak.realm')).toBe('master')
   const vietati = [
-    provaSql('accessi', 'select * from keycloak.prova'),
-    provaSql('accessi', "insert into keycloak.prova values ('intruso')"),
+    provaSql('accessi', 'select * from keycloak.realm'),
+    provaSql('accessi', "update keycloak.realm set name = 'intruso'"),
     provaSql('keycloak', 'select * from accessi.prova'),
     provaSql('keycloak', "insert into accessi.prova values ('intruso')"),
   ]

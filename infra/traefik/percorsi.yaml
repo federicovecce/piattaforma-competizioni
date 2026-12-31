@@ -5,9 +5,16 @@ http:
     sito:
       rule: PathPrefix(`/`)
       service: sito
+    keycloak:
+      rule: Path(`/keycloak`) || PathPrefix(`/keycloak/`)
+      service: keycloak
 
   services:
     sito:
       loadBalancer:
         servers:
           - url: http://sito:4173
+    keycloak:
+      loadBalancer:
+        servers:
+          - url: http://keycloak:8080
