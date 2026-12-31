@@ -9,7 +9,8 @@ export default defineConfig({
   // Playwright avvia il sito costruito prima delle prove e lo ferma alla fine.
   webServer: {
     command: 'vite preview',
-    url: 'http://localhost:4173',
+    // Con `port` basta che un programma occupi la porta per fermarsi, anche se non risponde.
+    port: 4173,
     reuseExistingServer: false,
     // Vite si chiude da solo, così un secondo lancio subito dopo trova la porta libera.
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
