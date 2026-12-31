@@ -3,9 +3,10 @@
 // Uso, dentro un clone con tutta la storia:
 //   node controlla-change.mjs <base> <head> <ramo di arrivo> <ramo della pull request>
 //
-// Le pull request ammesse sono due:
+// Le pull request ammesse sono tre:
 // - change/<nome> verso capitolo/2.N: il lavoro di un solo agente;
-// - capitolo/2.N verso main: il capitolo intero, che diventa un solo commit.
+// - capitolo/2.N verso main: il capitolo intero, che diventa un solo commit;
+// - regole/<tema> verso main: solo le regole di lavoro, mai l'applicazione.
 import { execFileSync } from "node:child_process";
 
 const [base, head, arrivo, ramo] = process.argv.slice(2);
@@ -15,7 +16,18 @@ if (!base || !head || !arrivo || !ramo) {
 }
 
 // --- Git ---
-const git = (...a) => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
+// Durante un controllo la storia non cambia: ogni comando si esegue una volta sola.
+const memoria = new Map();
+function git(...a) {
+  const chiave = a.join("\0");
+  if (!memoria.has(chiave)) {
+    try { memoria.set(chiave, { testo: execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 }) }); }
+    catch (guasto) { memoria.set(chiave, { guasto }); }
+  }
+  const { testo, guasto } = memoria.get(chiave);
+  if (guasto) throw guasto;
+  return testo;
+}
 const riesce = (...a) => { try { git(...a); return true; } catch { return false; } };
 const separa = (testo, segno) => testo.split(segno).filter(Boolean);
 const leggi = (rif, file) => { try { return git("show", `${rif}:${file}`); } catch { return null; } };
@@ -30,10 +42,11 @@ const problemi = [];
 const errore = (testo) => problemi.push(testo);
 
 // --- Che cosa è un file ---
-// Tutto è codice, tranne i testi delle specifiche e dei documenti.
+// Tutto è lavoro da assegnare e verificare, documenti compresi, tranne specifiche, piani e rapporti.
 const eSpecifica = (f) => /^openspec\/(changes|specs)\/.*(\.md|\/\.openspec\.yaml)$/.test(f);
-const eDocumento = (f) => /^docs\/.*\.(md|svg|png)$/.test(f) || f === "README.md";
-const eCodice = (f) => !eSpecifica(f) && !eDocumento(f);
+const ePiano = (f) => /^docs\/piani\/[^/]+\.md$/.test(f);
+const eCodice = (f) => !eSpecifica(f) && !ePiano(f);
+const eRegola = (f) => /^(CLAUDE\.md$|\.claude\/|\.agents\/|\.github\/|controlli\/|openspec\/config\.yaml$|docs\/piani\/README\.md$)/.test(f);
 
 // --- Le change ---
 const nomeAttiva = (f) => /^openspec\/changes\/(?!archive\/)([^/]+)\//.exec(f)?.[1];
@@ -109,7 +122,8 @@ function controllaApprovazione(rif, piano, inizio) {
     else if (approvato(ultima, nome) !== approvato(rif, nome)) errore(`"${nome}": la specifica è diversa da quella approvata.`);
     if (fatti(prima, nome) > 0) errore(`"${nome}": task chiusi prima dell'approvazione.`);
   }
-  return prima;
+  // Il lavoro comincia dopo il commit che registra il sì, non dopo quello approvato.
+  return commit(`${inizio}..${rif}`).find((c) => leggi(c, filePiano)?.includes(`Specifiche approvate: ${prima}`));
 }
 
 // Ogni commit di lavoro chiude un task di una sola change ed è firmato da chi la implementa.
@@ -128,8 +142,11 @@ function controllaCommit(piano, approvazione) {
     }
     const file = separa(git("diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", c), "\0");
     const chi = riga(c, "Agente");
-    const apply = /^ready 0\/(\d+)$/.exec(riga(c, "Apply"));
-    if (apply) for (const a of piano.change) if (a.implementatore === chi && Number(apply[1]) === task(leggiDi(c, a.nome, "tasks.md")).length) avviata.add(a.nome);
+    const apply = riga(c, "Apply");
+    for (const a of piano.change) {
+      const stato = `ready ${fatti(c, a.nome)}/${task(leggiDi(c, a.nome, "tasks.md")).length}`;
+      if (a.implementatore === chi && apply === stato) avviata.add(a.nome);
+    }
 
     const rapporti = file.filter((f) => f.endsWith("/verifica.md") && nomeAttiva(f) && leggi(c, f) !== null);
     for (const f of rapporti) {
@@ -146,7 +163,7 @@ function controllaCommit(piano, approvazione) {
     ultimo.set(a.nome, c);
     if (chi !== a.implementatore) errore(`Il commit ${corto} deve venire da ${a.implementatore}, non da "${chi}".`);
     if (!avviata.has(a.nome)) errore(`Il commit ${corto} arriva prima dell'avvio di apply per "${a.nome}".`);
-    if (approvazione && !discende(c, approvazione)) errore(`Il commit ${corto} è precedente all'approvazione delle specifiche.`);
+    if (approvazione && !discende(c, approvazione)) errore(`Il commit ${corto} è precedente al sì sulle specifiche.`);
   }
   return ultimo;
 }
@@ -214,8 +231,10 @@ function controllaSpecifichePrincipali() {
   }
 }
 
-if (!capitolo || (!intero && !ramo.startsWith("change/"))) {
-  errore(`Pull request ammesse: change/<nome> verso capitolo/2.N, e capitolo/2.N verso main. Qui: ${ramo} verso ${arrivo}.`);
+if (intero && ramo.startsWith("regole/")) {
+  for (const f of differenze(git("merge-base", base, head).trim(), head)) if (!eRegola(f)) errore(`Da un ramo regole/ si cambiano solo le regole di lavoro: ${f}`);
+} else if (!capitolo || (!intero && !ramo.startsWith("change/"))) {
+  errore(`Pull request ammesse: change/<nome> verso capitolo/2.N, capitolo/2.N verso main, regole/<tema> verso main. Qui: ${ramo} verso ${arrivo}.`);
 } else {
   const piano = leggiPiano(intero ? head : base);
   if (!piano) errore(`Manca il piano ${filePiano}.`);
@@ -229,4 +248,4 @@ if (problemi.length > 0) {
   console.error(`Pull request bloccata:\n${problemi.map((p) => `- ${p}`).join("\n")}`);
   process.exit(1);
 }
-console.log(intero ? `Capitolo ${capitolo} completo: regole rispettate.` : `${ramo}: regole rispettate.`);
+console.log(intero && capitolo ? `Capitolo ${capitolo} completo: regole rispettate.` : `${ramo}: regole rispettate.`);

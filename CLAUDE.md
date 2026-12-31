@@ -58,8 +58,9 @@ Ogni parte nasce nel capitolo che la prevede. **Non anticipare** cartelle, servi
 
 - Mai push diretto su `main`, mai `--no-verify`, mai `--force` fuori dal proprio ramo `change/<nome>`.
 - Da `change/<nome>` a `capitolo/2.N`: merge commit. Da `capitolo/2.N` a `main`: squash, solo con il sì dell'autore per quella pull request.
-- Ogni commit di lavoro ha, fra le righe finali, `Agente: <nome nel piano>`. Il primo dell'implementatore è vuoto e contiene anche `Apply: ready 0/<numero di task>`, preso dalla risposta di `openspec instructions apply`.
+- Ogni commit di lavoro ha, fra le righe finali, `Agente: <nome nel piano>`. Il primo dell'implementatore è vuoto e contiene anche `Apply: ready <task chiusi>/<task totali>`, preso dalla risposta di `openspec instructions apply`. Vale anche quando si riprende una change per correggerla. Queste righe stanno nello stesso blocco finale di `Co-Authored-By:`, senza righe vuote in mezzo.
 - Un'unione non contiene mai modifiche a mano. Se c'è un conflitto, l'implementatore rifà il suo ramo sopra quello del capitolo.
+- Le regole di lavoro (questo file, `.claude/`, `controlli/`, `.github/`) si cambiano solo se lo chiede o lo approva l'autore, da un ramo `regole/<tema>` che non tocca l'applicazione.
 - Tag: `cap-2.N` sul commit di squash del capitolo, che è anche il punto di partenza del seguente. Il 2.1 parte da `cap-2.1-start`. Non si spostano.
 
 ## Che cosa bloccano i controlli

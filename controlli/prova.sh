@@ -23,7 +23,7 @@ approva() { printf '\nSpecifiche approvate: %s\n' "$(git rev-parse HEAD)" >> $P;
 chiudi() { sostituisci "s/- \[ \] $2/- [x] $2/" "openspec/changes/$1/tasks.md"; }
 rapporto() { printf 'Commit verificato: %s\nProblemi critici: %s\nControlli non eseguiti: 0\n' "$2" "${3:-0}" > "$1"; }
 salva() { git add -A; git commit -qm "$1" ${2:+-m "Agente: $2"}; }
-avvia() { git commit -q --allow-empty -m avvio -m "Apply: ready 0/2
+avvia() { git commit -q --allow-empty -m avvio -m "Apply: ready ${2:-0}/2
 Agente: implementatore-$1"; }
 verifica() { rapporto "openspec/changes/$1/verifica.md" "$(git rev-parse HEAD)"; salva verifica "verificatore-$1"; }
 lavora() { avvia "$1"; mkdir -p src; echo 1 > "src/$1-a.cs"; chiudi "$1" 1.1; salva t1 "implementatore-$1"; echo 2 > "src/$1-b.cs"; chiudi "$1" 1.2; salva t2 "implementatore-$1"; verifica "$1"; }
@@ -52,6 +52,10 @@ git switch -qc s5 $C; lavora club
 cambio 1 "codice prima del primo sì" s5 club "Specifiche approvate"
 git switch -qc s6 $C; mkdir -p openspec/changes/a-mano; echo '- [ ] 1.1 x' > openspec/changes/a-mano/tasks.md; { riga a-mano nessuna; riga club nessuna; } | piano; salva x; approva; echo x > src.cs; salva x
 intero 1 "change scritta a mano, senza openspec new change" s6 "non è nata"
+git switch -q $C; git switch -qc presto $C; approva
+git switch -qc prestissimo $C; lavora club
+git switch -qc s7 presto; git merge -q --no-ff -m x prestissimo
+attendi 1 "codice cominciato prima di registrare il primo sì" presto prestissimo $C change/club "precedente al sì"
 git switch -q $C; approva
 
 # Due change in parallelo
@@ -66,6 +70,11 @@ cambio 1 "codice cambiato senza chiudere un task" e1 club "chiude 0 task"
 git switch -qc e2 change/club; sostituisci 's/\[x\] 1.2/[ ] 1.2/' openspec/changes/club/tasks.md; salva riapre; echo 3 > src/club-b.cs; chiudi club 1.2; salva corregge implementatore-club
 cambio 1 "correzione senza ripetere la verifica" e2 club "non riguarda il codice finale"
 verifica club; cambio 0 "correzione verificata di nuovo" e2
+git switch -qc unita $C; git merge -q --no-ff -m club change/club; git switch -qc e2b; sostituisci 's/\[x\] 1.2/[ ] 1.2/' openspec/changes/club/tasks.md; salva riapre; avvia club 1; echo 4 > src/club-b.cs; chiudi club 1.2; salva corregge implementatore-club; verifica club
+attendi 0 "correzione di una change già unita" unita e2b $C change/club
+git switch -qc e2c $C; avvia club; mkdir -p docs; echo a > docs/prodotto.md; chiudi club 1.1; salva t implementatore-club; echo b >> docs/prodotto.md; chiudi club 1.2; salva t implementatore-club; verifica club
+cambio 0 "change di soli documenti" e2c
+echo c >> docs/prodotto.md; salva ritocco; cambio 1 "documento cambiato dopo la verifica" e2c club "chiude 0 task"
 git switch -qc e3 $C; avvia club; mkdir -p src; echo 1 > src/x.cs; chiudi club 1.1; chiudi club 1.2; salva t implementatore-club; verifica club
 cambio 1 "due task in un commit" e3 club "chiude 2 task"
 git switch -qc e4 $C; avvia club; chiudi club 1.1; salva t; chiudi club 1.2; salva t implementatore-club; verifica club
@@ -123,6 +132,10 @@ rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo
 intero 1 "specifica corretta senza un nuovo sì" g "diversa da quella approvata"
 git reset -q --hard HEAD~1; approva; rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo; for c in club atleti tessere; do $OS archive $c --yes >/dev/null 2>&1; done; salva archivio
 intero 0 "specifica corretta e approvata di nuovo" g
+
+# Le regole di lavoro hanno una strada loro
+git switch -qc regole/x main; echo x >> CLAUDE.md; salva x; attendi 0 "solo regole" main regole/x main regole/x
+mkdir -p src; echo 1 > src/a.cs; salva x; attendi 1 "applicazione nascosta fra le regole" main regole/x main regole/x "solo le regole di lavoro"
 
 # Un capitolo, un commit
 git switch -q main; git merge -q --squash $C >/dev/null; git commit -qm "Capitolo 2.7"; [ "$(git rev-list --count main)" = 2 ] && [ -z "$(git diff main $C)" ] && echo "ok    su main c'è un solo commit per il capitolo" || { echo "KO    squash"; ko=1; }
