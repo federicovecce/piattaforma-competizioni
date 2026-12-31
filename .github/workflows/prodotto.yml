@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: 24
       - run: npm install --global pnpm@12.31.0 && pnpm install --frozen-lockfile
+      - name: Installa il browser per le prove
+        run: pnpm --filter web exec playwright install chromium
       - run: pnpm controlla
       - name: Prova dei controlli sulla procedura
         run: pnpm prova:controlli

@@ -5,8 +5,10 @@
   "type": "module",
   "engines": { "node": ">=22.20.0" },
   "scripts": {
-    "controlla": "pnpm run controlla:specifiche",
+    "sito": "pnpm --filter web dev",
+    "controlla": "pnpm run controlla:specifiche && pnpm run controlla:sito",
     "controlla:specifiche": "openspec validate --all --strict",
+    "controlla:sito": "pnpm --filter web lint && pnpm --filter web prove",
     "prova:controlli": "bash controlli/prova.sh"
   },
   "devDependencies": { "@fission-ai/openspec": "2.5.0" }
