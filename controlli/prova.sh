@@ -120,6 +120,14 @@ git switch -qc f5 $C; git switch -qc lato $C; echo z >> README.md; salva doc; gi
 git merge -q --no-ff --no-commit lato 2>/dev/null; echo vecchio > src/club-a.cs; salva unione
 intero 1 "codice nascosto in un'unione" f5 "modifiche fatte a mano"
 
+# Le regole cambiano mentre il capitolo è aperto
+git switch -qc nuove main; echo regola >> CLAUDE.md; salva regola; git switch -qc h1 $C; git merge -q --no-ff -m main nuove
+attendi 1 "main aggiornato senza riprovare il capitolo" nuove h1 main $C "non riguarda il codice finale"
+rapporto $R "$(git rev-parse HEAD)"; salva v verificatore-capitolo
+attendi 0 "main aggiornato e capitolo riprovato" nuove h1 main $C
+git switch -qc h2 $C; mkdir -p controlli; echo x > controlli/x.mjs; salva x
+intero 1 "controlli cambiati dal capitolo" h2 "solo da un ramo regole/"
+
 # Un difetto trovato dopo l'archiviazione
 git switch -qc f6 $C; git revert --no-edit HEAD >/dev/null 2>&1; git switch -qc f6b; sostituisci 's/\[x\] 1.2/[ ] 1.2/' openspec/changes/club/tasks.md; salva riapre
 echo 9 > src/club-b.cs; chiudi club 1.2; salva corregge implementatore-club; verifica club; git switch -q f6; git merge -q --no-ff -m corretta f6b
