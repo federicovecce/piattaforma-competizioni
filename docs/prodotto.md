@@ -37,3 +37,26 @@ Dalla nuova federazione alla classifica, un passo alla volta.
 | 6 | Atleta | Apre la classifica. | Vede la sua posizione. |
 
 Al passo 4 può agire anche il responsabile di club, che iscrive i propri atleti.
+
+## Le regole del prodotto
+
+Valgono per tutta la piattaforma. Ogni funzione nuova le deve rispettare.
+
+1. **Dati separati.** Più federazioni usano la stessa piattaforma e nessuna vede i dati delle altre.
+2. **L'atleta fa da solo.** Ogni atleta può avere il suo account. Vede le gare in programma, si iscrive e paga da solo.
+3. **Ognuno per sé.** Un atleta agisce solo per sé: non può iscrivere un altro atleta.
+4. **Anche il club può iscrivere.** Un club può iscrivere i propri atleti.
+5. **Una sola federazione.** Un atleta sta in una sola federazione, con un solo account. Il passaggio a un'altra federazione non è previsto.
+6. **I minorenni.** Per un atleta minorenne agisce il tutore, cioè il genitore o l'adulto che ne è responsabile.
+
+## Che cosa resta fuori
+
+Queste cose non fanno parte del prodotto descritto qui:
+
+- i pagamenti con soldi veri: si paga solo in prova;
+- un'app da installare sul telefono: la piattaforma è un sito;
+- i risultati in diretta, mentre la gara è in corso;
+- le gare a squadre e i tornei fatti di più gare;
+- la raccolta e il controllo dei certificati medici;
+- gli avvisi automatici, per esempio con messaggi sul telefono;
+- le fatture alle federazioni per l'uso della piattaforma.
