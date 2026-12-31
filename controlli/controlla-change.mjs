@@ -46,6 +46,8 @@ const errore = (testo) => problemi.push(testo);
 const eSpecifica = (f) => /^openspec\/(changes|specs)\/.*(\.md|\/\.openspec\.yaml)$/.test(f);
 const ePiano = (f) => /^docs\/piani\/[^/]+\.md$/.test(f);
 const eCodice = (f) => !eSpecifica(f) && !ePiano(f);
+// Il giudice non si cambia insieme al lavoro che deve giudicare.
+const eGiudice = (f) => f.startsWith("controlli/") || f === ".github/workflows/procedura.yml";
 const eRegola = (f) => /^(CLAUDE\.md$|\.claude\/|\.agents\/|\.github\/|controlli\/|openspec\/config\.yaml$|docs\/piani\/README\.md$)/.test(f);
 
 // --- Le change ---
@@ -115,7 +117,8 @@ function controllaApprovazione(rif, piano, inizio) {
   const [prima, ultima] = [piano.approvazioni[0], piano.approvazioni.at(-1)];
   if (!prima) { errore('Piano: manca la riga "Specifiche approvate: <commit>", il primo sì dell\'autore.'); return null; }
   for (const a of piano.approvazioni) if (!discende(rif, a) || discende(inizio, a)) { errore(`Piano: ${a.slice(0, 8)} non è un commit di questo capitolo.`); return null; }
-  if (differenze(inizio, prima).some(eCodice)) errore("C'è codice prima dell'approvazione delle specifiche.");
+  // Le regole di main possono cambiare a metà capitolo: si guarda solo ciò che ha aggiunto il capitolo.
+  if (differenze(git("merge-base", inizio, prima).trim(), prima).some(eCodice)) errore("C'è codice prima dell'approvazione delle specifiche.");
   if (leggiPiano(ultima)?.testo !== piano.testo) errore("Il piano è diverso da quello approvato.");
   for (const { nome } of piano.change) {
     if (!cartella(ultima, nome)) errore(`"${nome}" non è fra le specifiche approvate, o non è nata con "openspec new change".`);
@@ -240,6 +243,7 @@ if (intero && ramo.startsWith("regole/")) {
   if (!piano) errore(`Manca il piano ${filePiano}.`);
   else {
     controllaPiano(piano);
+    for (const f of differenze(git("merge-base", base, head).trim(), head).filter(eGiudice)) errore(`I controlli si cambiano solo da un ramo regole/: ${f}`);
     if (problemi.length === 0) (intero ? controllaCapitolo : controllaChange)(piano);
   }
 }

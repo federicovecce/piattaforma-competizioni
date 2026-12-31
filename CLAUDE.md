@@ -65,6 +65,6 @@ Ogni parte nasce nel capitolo che la prevede. **Non anticipare** cartelle, servi
 
 ## Che cosa bloccano i controlli
 
-`Procedura` giudica ogni pull request con le regole di `main`: specifiche approvate prima del codice, un commit per task, agente assegnato, verifica aggiornata, change archiviate. Sulla pull request del capitolo resta rosso finché il capitolo non è completo: è normale. `Prodotto` lancia `pnpm controlla`.
+`Procedura` giudica ogni pull request con il programma di `main`, che un capitolo non può cambiare: specifiche approvate prima del codice, un commit per task, agente assegnato, verifica aggiornata, change archiviate. Sulla pull request del capitolo resta rosso finché il capitolo non è completo: è normale. `Prodotto` lancia `pnpm controlla`.
 
-**Non possono dimostrare** che la skill sia stata davvero caricata, che le righe `Agente:`, `Apply:` e `Specifiche approvate:` siano vere, chi ha unito una pull request o se i test sono buoni. Per questo esistono la verifica e il sì dell'autore.
+**Non possono dimostrare** che la skill sia stata davvero caricata, che le righe `Agente:`, `Apply:` e `Specifiche approvate:` siano vere, chi ha unito una pull request o se i test sono buoni. E una pull request che cambiasse insieme i due file in `.github/workflows/` potrebbe spegnerli: chi verifica guarda sempre quella cartella. Per questo esistono la verifica e il sì dell'autore.
