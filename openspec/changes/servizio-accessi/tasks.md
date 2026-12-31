@@ -2,7 +2,7 @@
 
 ## 1. Il servizio
 
-- [x] 1.1 Crea `global.json`, `servizi/Accessi` e `servizi/Accessi.Prove`: il servizio parte solo con la stringa di connessione. Aggiungi `pnpm controlla:servizi` dentro `pnpm controlla`. Verifica: passa la prova "Stringa mancante", e il comando fallisce con una variabile non usata nel servizio
+- [ ] 1.1 Crea `global.json`, `servizi/Accessi` e `servizi/Accessi.Prove`: il servizio parte solo con la stringa di connessione. Aggiungi `pnpm controlla:servizi` dentro `pnpm controlla`. Verifica: passa la prova "Stringa mancante", e il comando fallisce con una variabile non usata nel servizio
 - [x] 1.2 Rispondi a `GET /api/accessi/stato`. Verifica: passano in xUnit le prove "Database spento" e "Guasto senza dettagli"
 
 ## 2. Il servizio nella piattaforma
