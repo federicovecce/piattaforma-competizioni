@@ -7,4 +7,4 @@
 
 ## 2. Gli indirizzi sbagliati
 
-- [ ] 2.1 Mostra "Pagina non trovata", con il collegamento alla pagina iniziale. Verifica: passano le prove "Indirizzo sbagliato" e "Ritorno all'inizio con la tastiera"
+- [x] 2.1 Mostra "Pagina non trovata", con il collegamento alla pagina iniziale. Verifica: passano le prove "Indirizzo sbagliato" e "Ritorno all'inizio con la tastiera"
