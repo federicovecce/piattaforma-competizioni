@@ -32,10 +32,12 @@ function PaginaStato() {
   return (
     <main>
       <h1>Stato della piattaforma</h1>
-      <ul>
-        <li>Accessi: {stati.accessi}</li>
-        <li>Database: {stati.database}</li>
-        <li>Keycloak: {stati.keycloak}</li>
+      {/* "aria-live": il lettore di schermo annuncia ciò che cambia qui dentro, senza interrompere.
+          "aria-atomic": legge la riga intera, quindi anche il nome della parte. */}
+      <ul aria-live="polite">
+        <li aria-atomic="true">Accessi: {stati.accessi}</li>
+        <li aria-atomic="true">Database: {stati.database}</li>
+        <li aria-atomic="true">Keycloak: {stati.keycloak}</li>
       </ul>
       {/* "aria-disabled" dice che il pulsante è fermo, ma non lo blocca: lo fa controllaDiNuovo.
           Con "disabled" chi usa la tastiera perderebbe la posizione. */}

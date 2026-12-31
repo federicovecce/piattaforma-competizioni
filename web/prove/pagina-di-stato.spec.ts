@@ -147,3 +147,46 @@ test('Tastiera', async ({ page }) => {
   await siLegge(page, 'Funziona', 'Funziona', 'Funziona')
   await expect(pulsante).toBeFocused()
 })
+
+test('Schermo piccolo', async ({ browser }) => {
+  // "isMobile" imita un telefono, che può rimpicciolire la pagina.
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, isMobile: true })
+  await fingi(page, { accessi: spento })
+  // Keycloak non risponde subito: si vede anche "Controllo in corso…", lo stato più lungo.
+  await page.route(KEYCLOAK, () => {})
+  await page.goto('/stato')
+  await siLegge(page, 'Non risponde', 'Non si sa', 'Controllo in corso…')
+
+  const larghezza = await page.locator('html').evaluate((e) => e.clientWidth)
+  expect(larghezza, 'la pagina è larga quanto lo schermo').toBe(360)
+
+  // "ratio: 1" chiede che l'elemento sia tutto dentro lo schermo, non solo in parte.
+  for (const elemento of await page.locator('h1, li, button').all()) {
+    await expect(elemento).toBeInViewport({ ratio: 1 })
+  }
+  // Se il contenuto è più largo del suo spazio, la pagina scorre di lato o il testo è tagliato.
+  for (const elemento of await page.locator('html, h1, li, button').all()) {
+    const avanza = await elemento.evaluate((e) => e.scrollWidth - e.clientWidth)
+    expect(avanza, `"${await elemento.innerText()}" è più largo del suo spazio`).toBe(0)
+  }
+})
+
+test('Lettore di schermo', async ({ page }) => {
+  // Il browser non ha un lettore di schermo: si controlla ciò che gli serve per annunciare i cambi.
+  await fingi(page, { accessi: senzaDatabase })
+  await page.goto('/stato')
+  await siLegge(page, 'Funziona', 'Non risponde', 'Funziona')
+
+  const elenco = page.getByRole('list')
+  await expect(elenco).toHaveAttribute('aria-live', 'polite')
+  for (const riga of await page.getByRole('listitem').all()) {
+    await expect(riga).toHaveAttribute('aria-atomic', 'true')
+  }
+
+  // L'annuncio c'è solo se cambia il testo di un elenco già presente. Un elenco nuovo resta muto.
+  const primaDelControllo = await elenco.elementHandle()
+  await fingi(page, {})
+  await page.getByRole('button', { name: 'Controlla di nuovo' }).click()
+  await siLegge(page, 'Funziona', 'Funziona', 'Funziona')
+  expect(await elenco.evaluate((e, prima) => e === prima, primaDelControllo)).toBe(true)
+})
