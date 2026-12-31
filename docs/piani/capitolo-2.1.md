@@ -14,3 +14,4 @@ Verificatore del capitolo: `verificatore-capitolo`
 
 Specifiche approvate: d40ac272957ff5e4a962e7e469c7f2966c712886
 Specifiche approvate: 90c45b8786618a9f79cf8d63a336cd1e96d97172
+Specifiche approvate: 9919ae0af0c6360fa54ec5efd1062977eed34ebd
