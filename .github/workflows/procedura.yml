@@ -1,0 +1,47 @@
+# Giudica se una pull request rispetta il ciclo di lavoro.
+# Gira con le regole di main: una pull request non può cambiare il proprio giudice.
+# Il contenuto della pull request si legge soltanto, non si esegue mai.
+name: Procedura
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+concurrency:
+  group: procedura-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  procedura:
+    name: Procedura
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENSPEC_TELEMETRY: "0"
+      NUMERO: ${{ github.event.pull_request.number }}
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      ARRIVO: ${{ github.event.pull_request.base.ref }}
+      RAMO: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scarica la pull request come dato
+        run: git fetch --no-tags origin "+refs/pull/${NUMERO}/head:refs/pr" && test "$(git rev-parse refs/pr)" = "$HEAD"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Installa OpenSpec dalle versioni bloccate di main
+        run: npm install --global pnpm@12.31.0 && pnpm install --frozen-lockfile --ignore-scripts
+      - name: Ciclo di lavoro
+        run: node controlli/controlla-change.mjs "$BASE" "$HEAD" "$ARRIVO" "$RAMO"
+      - name: Specifiche valide
+        run: |
+          mkdir "$RUNNER_TEMP/pr"
+          git archive "$HEAD" openspec | tar -x -C "$RUNNER_TEMP/pr"
+          strumento="$PWD/node_modules/.bin/openspec"
+          cd "$RUNNER_TEMP/pr"
+          "$strumento" validate --all --strict
+          "$strumento" validate --archived
