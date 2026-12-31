@@ -8,4 +8,4 @@
 
 ## 2. Lo sviluppo
 
-- [ ] 2.1 Inoltra `/api` e `/keycloak` a `http://localhost:8080` quando il sito parte con `pnpm sito`. Verifica: con `pnpm avvia` già lanciato, `http://localhost:5173/stato` mostra "Funziona" accanto a Keycloak
+- [x] 2.1 Inoltra `/api` e `/keycloak` a `http://localhost:8080` quando il sito parte con `pnpm sito`. Verifica: con `pnpm avvia` già lanciato, `http://localhost:5173/stato` mostra "Funziona" accanto a Keycloak
