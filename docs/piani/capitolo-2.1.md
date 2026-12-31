@@ -11,3 +11,5 @@ Verificatore del capitolo: `verificatore-capitolo`
 ## Che cosa procede insieme
 
 `documento-di-prodotto` e `progetto-del-sito` partono insieme: il primo tocca solo `docs/prodotto.md`, il secondo il progetto React e i comandi. `prima-pagina` aspetta entrambe, perché usa il progetto e prende la frase dal documento.
+
+Specifiche approvate: d40ac272957ff5e4a962e7e469c7f2966c712886
