@@ -6,15 +6,16 @@ Una piattaforma web per federazioni sportive: atleti e club, gare, iscrizioni, p
 
 ## Dove siamo
 
-**Capitolo 2.1.** Ci sono le regole di lavoro, OpenSpec, i controlli sulle pull request e il progetto del sito.
+**Capitolo 2.1.** Ci sono le regole di lavoro, OpenSpec, i controlli sulle pull request, il documento di prodotto e la prima pagina del sito. La pagina dice che cos'è la piattaforma; un indirizzo sbagliato mostra "Pagina non trovata". Le funzioni per atleti, gare e iscrizioni non ci sono ancora.
 
 ## Che cosa contiene
 
-| Cartella | A che cosa serve |
+| Cartella o file | A che cosa serve |
 |---|---|
 | `CLAUDE.md` | le regole per Claude Code |
 | `.claude/`, `.agents/` | i due ruoli degli agenti e le skill ufficiali di OpenSpec |
-| `web/` | il sito, in React e TypeScript, con le sue prove |
+| `docs/prodotto.md` | che cosa fa la piattaforma, per chi e che cosa resta fuori |
+| `web/` | il sito, in React e TypeScript: la prima pagina, "Pagina non trovata" e le loro prove |
 | `openspec/` | le specifiche: prima le proposte, poi quelle realizzate |
 | `docs/piani/` | come si divide ogni capitolo fra gli agenti |
 | `controlli/` | il programma che blocca le pull request fuori dalle regole, con le sue prove |
