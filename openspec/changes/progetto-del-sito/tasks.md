@@ -3,7 +3,7 @@
 ## 1. Il progetto
 
 - [x] 1.1 Crea `web/` dal modello `react-ts` di Vite, senza file dimostrativi, e `pnpm-workspace.yaml`; la pagina mostra "Il sito funziona". Verifica: `pnpm install` e `pnpm --filter web build` riescono dalla radice
-- [ ] 1.2 Aggiungi alla radice il comando `pnpm sito`. Verifica: il comando stampa l'indirizzo e la pagina si apre
+- [x] 1.2 Aggiungi alla radice il comando `pnpm sito`. Verifica: il comando stampa l'indirizzo e la pagina si apre
 
 ## 2. I controlli
 

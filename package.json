@@ -5,6 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22.20.0" },
   "scripts": {
+    "sito": "pnpm --filter web dev",
     "controlla": "pnpm run controlla:specifiche",
     "controlla:specifiche": "openspec validate --all --strict",
     "prova:controlli": "bash controlli/prova.sh"
