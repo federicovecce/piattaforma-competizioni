@@ -22,3 +22,18 @@ Ogni persona entra con il suo account, cioè il suo accesso personale al sito. H
 | Responsabile di club | Segue gli atleti del proprio club e li iscrive alle gare. |
 | Atleta | Vede le gare in programma, si iscrive, paga e guarda i risultati. |
 | Giudice | Inserisce i risultati della gara. |
+
+## Il percorso principale
+
+Dalla nuova federazione alla classifica, un passo alla volta.
+
+| Passo | Chi agisce | Che cosa fa | Che cosa ottiene |
+|---|---|---|---|
+| 1 | Super-Admin | Aggiunge una nuova federazione. | La federazione ha il suo spazio, separato dagli altri. |
+| 2 | Amministratore della federazione | Registra i club e i giudici. | La federazione è pronta a organizzare gare. |
+| 3 | Organizzatore di gara | Crea una gara e apre le iscrizioni. | La gara compare fra quelle in programma. |
+| 4 | Atleta | Sceglie una gara, si iscrive e paga. | Ha il suo posto nella gara. |
+| 5 | Giudice | Inserisce i risultati della gara. | La classifica si aggiorna. |
+| 6 | Atleta | Apre la classifica. | Vede la sua posizione. |
+
+Al passo 4 può agire anche il responsabile di club, che iscrive i propri atleti.
