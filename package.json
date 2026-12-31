@@ -5,10 +5,13 @@
   "type": "module",
   "engines": { "node": ">=22.20.0" },
   "scripts": {
+    "avvia": "docker compose up --build --wait",
+    "ferma": "docker compose down",
     "sito": "pnpm --filter web dev",
-    "controlla": "pnpm run controlla:specifiche && pnpm run controlla:sito",
+    "controlla": "pnpm run controlla:specifiche && pnpm run controlla:sito && pnpm run prova:insieme",
     "controlla:specifiche": "openspec validate --all --strict",
     "controlla:sito": "pnpm --filter web lint && pnpm --filter web prove",
+    "prova:insieme": "pnpm --filter web prove:insieme",
     "prova:controlli": "bash controlli/prova.sh"
   },
   "devDependencies": { "@fission-ai/openspec": "2.5.0" }

@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
-    "prove": "pnpm run build && playwright test"
+    "prove": "pnpm run build && playwright test",
+    "prove:insieme": "playwright test --config playwright.insieme.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
