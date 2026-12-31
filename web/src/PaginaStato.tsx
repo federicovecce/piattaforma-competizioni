@@ -17,6 +17,15 @@ function PaginaStato() {
     chiediAKeycloak().then((nuovi) => setStati((prima) => ({ ...prima, ...nuovi })))
   }
 
+  // Il controllo è in corso finché almeno una parte aspetta la risposta.
+  const inCorso = Object.values(stati).includes('Controllo in corso…')
+
+  function controllaDiNuovo() {
+    if (inCorso) return
+    setStati(inAttesa)
+    controlla()
+  }
+
   // Le parentesi quadre vuote dicono a React: solo quando la pagina si apre.
   useEffect(controlla, [])
 
@@ -28,6 +37,11 @@ function PaginaStato() {
         <li>Database: {stati.database}</li>
         <li>Keycloak: {stati.keycloak}</li>
       </ul>
+      {/* "aria-disabled" dice che il pulsante è fermo, ma non lo blocca: lo fa controllaDiNuovo.
+          Con "disabled" chi usa la tastiera perderebbe la posizione. */}
+      <button type="button" aria-disabled={inCorso} onClick={controllaDiNuovo}>
+        Controlla di nuovo
+      </button>
     </main>
   )
 }

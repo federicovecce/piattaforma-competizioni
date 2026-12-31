@@ -87,3 +87,63 @@ test('Risposta che non arriva', async ({ page }) => {
   await siLegge(page, 'Funziona', 'Funziona', 'Controllo in corso…')
   await siLegge(page, 'Funziona', 'Funziona', 'Non risponde', 2000)
 })
+
+test('Una parte torna', async ({ page }) => {
+  await fingi(page, { accessi: senzaDatabase })
+  await page.goto('/stato')
+  await siLegge(page, 'Funziona', 'Non risponde', 'Funziona')
+
+  await fingi(page, {})
+  await page.getByRole('button', { name: 'Controlla di nuovo' }).click()
+
+  await siLegge(page, 'Funziona', 'Funziona', 'Funziona')
+})
+
+test('Pulsante premuto due volte', async ({ page }) => {
+  let richieste = 0
+  page.on('request', (richiesta) => {
+    if (/accessi|keycloak/.test(richiesta.url())) richieste++
+  })
+  await fingi(page, {})
+  await page.goto('/stato')
+  await siLegge(page, 'Funziona', 'Funziona', 'Funziona')
+  expect(richieste, "due richieste all'apertura").toBe(2)
+
+  // Accessi risponde e Keycloak no: il controllo resta in corso.
+  await page.route(KEYCLOAK, () => {})
+  const pulsante = page.getByRole('button', { name: 'Controlla di nuovo' })
+  await pulsante.click()
+  await siLegge(page, 'Funziona', 'Funziona', 'Controllo in corso…')
+  // "force": Playwright di solito aspetta che un pulsante con "aria-disabled" torni attivo.
+  await pulsante.click({ force: true })
+
+  // Un secondo controllo cancellerebbe subito gli stati già arrivati.
+  await siLegge(page, 'Funziona', 'Funziona', 'Controllo in corso…')
+  await siLegge(page, 'Funziona', 'Funziona', 'Non risponde', 6000)
+  expect(richieste, 'altre due per il solo controllo ripetuto').toBe(4)
+})
+
+test('Tastiera', async ({ page }) => {
+  await fingi(page, { accessi: senzaDatabase })
+  await page.goto('/stato')
+  await siLegge(page, 'Funziona', 'Non risponde', 'Funziona')
+  const pulsante = page.getByRole('button', { name: 'Controlla di nuovo' })
+
+  await page.keyboard.press('Tab')
+  await expect(pulsante).toBeFocused()
+
+  // La risposta di Accessi aspetta il via della prova, così si vede il controllo in corso.
+  let rispondi = () => {}
+  const via = new Promise<void>((pronto) => (rispondi = pronto))
+  await page.route(ACCESSI, async (richiesta) => {
+    await via
+    await richiesta.fulfill(tuttoBene)
+  })
+  await page.keyboard.press('Enter')
+  await siLegge(page, 'Controllo in corso…', 'Controllo in corso…', 'Funziona')
+  await expect(pulsante).toBeFocused()
+
+  rispondi()
+  await siLegge(page, 'Funziona', 'Funziona', 'Funziona')
+  await expect(pulsante).toBeFocused()
+})
