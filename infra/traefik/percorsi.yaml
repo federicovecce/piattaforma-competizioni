@@ -8,6 +8,9 @@ http:
     keycloak:
       rule: Path(`/keycloak`) || PathPrefix(`/keycloak/`)
       service: keycloak
+    accessi:
+      rule: PathPrefix(`/api/accessi/`)
+      service: accessi
 
   services:
     sito:
@@ -18,3 +21,7 @@ http:
       loadBalancer:
         servers:
           - url: http://keycloak:8080
+    accessi:
+      loadBalancer:
+        servers:
+          - url: http://accessi:8080

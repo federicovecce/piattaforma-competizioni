@@ -7,4 +7,4 @@
 
 ## 2. Il servizio nella piattaforma
 
-- [ ] 2.1 Aggiungi `servizi/Accessi/Dockerfile`, il container in `compose.yaml` e il percorso in `infra/traefik/percorsi.yaml`. Verifica: passano sulla piattaforma avviata le prove "Tutto acceso", "Database spento", "Il database torna" e "Un altro database"
+- [x] 2.1 Aggiungi `servizi/Accessi/Dockerfile`, il container in `compose.yaml` e il percorso in `infra/traefik/percorsi.yaml`. Verifica: passano sulla piattaforma avviata le prove "Tutto acceso", "Database spento", "Il database torna" e "Un altro database"

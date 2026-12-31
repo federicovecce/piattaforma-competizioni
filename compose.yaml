@@ -30,6 +30,18 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # Il primo servizio in C#. Parte anche se il database è spento, e lo dice in /api/accessi/stato.
+  accessi:
+    build: servizi/Accessi
+    environment:
+      # In .NET i due trattini bassi separano i livelli: questa è la stringa ConnectionStrings:Accessi.
+      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+    healthcheck:
+      # Controlla solo che il servizio accetti richieste: un database spento non lo rende guasto.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"]
+      start_period: 60s
+      start_interval: 1s
+
   # L'accesso delle persone. Salva i suoi dati nella propria area del database.
   keycloak:
     image: keycloak/keycloak:26.8.4
