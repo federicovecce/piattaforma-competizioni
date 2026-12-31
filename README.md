@@ -36,7 +36,7 @@ Il secondo comando scarica il browser usato dalle prove. Basta una volta.
 pnpm sito
 ```
 
-Il comando stampa un indirizzo: aprilo nel browser. Per fermare il sito premi Ctrl+C nel terminale.
+Il comando stampa un indirizzo: aprilo nel browser. Per fermare il sito premi Ctrl+C nel terminale. pnpm può scrivere alcune righe di errore in rosso, come `ELIFECYCLE`: è normale, il sito si è fermato.
 
 ## Lanciare i controlli
 
@@ -56,14 +56,13 @@ Il sito usa la porta 5173, le prove la 4173. Se una delle due è già in uso il 
 - `Found another Vite dev process for this project`: il sito è già avviato in un altro terminale.
 - `http://localhost:4173 is already used`: la usa un altro programma, oppure un sito di prova rimasto acceso.
 
-Chiudi il programma che occupa la porta e riprova. Se non sai quale sia, cercalo così, con il numero della porta che ti serve:
+Chiudi il programma che occupa la porta e riprova. Se non sai quale sia, su macOS e Linux cercalo così, con il numero della porta che ti serve:
 
 ```bash
-lsof -i :5173                 # macOS e Linux
-netstat -ano | findstr :5173  # Windows
+lsof -i :5173
 ```
 
-Il numero nella colonna `PID` identifica il programma. Su Windows è l'ultimo della riga.
+Il numero nella colonna `PID` identifica il programma.
 
 ## Licenza
 
