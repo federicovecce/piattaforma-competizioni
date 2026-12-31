@@ -1,0 +1,54 @@
+import { expect, test, type Page } from '@playwright/test'
+import { avvia, compose } from './comandi.ts'
+
+// Una prova per ogni esempio della specifica "guasti-visibili", con lo stesso nome.
+// Qui le parti sono vere e si spengono davvero. I casi con risposte finte sono in web/prove/.
+
+// Anche se una prova fallisce, la seguente trova tutto acceso.
+test.afterEach(() => avvia())
+
+const accese = () => compose('ps', '--services').trim().split('\n').sort()
+
+// Lo stato scritto accanto a una parte. La pagina può aspettare una risposta fino a 5 secondi.
+async function siLegge(page: Page, parte: string, stato: string) {
+  await expect(page.getByRole('listitem').filter({ hasText: parte })).toHaveText(`${parte}: ${stato}`, {
+    timeout: 10_000,
+  })
+}
+
+test('Piattaforma appena avviata', async ({ page }) => {
+  await page.goto('/stato')
+
+  await siLegge(page, 'Accessi', 'Funziona')
+  await siLegge(page, 'Database', 'Funziona')
+  await siLegge(page, 'Keycloak', 'Funziona')
+})
+
+test('Si spegne il database', async ({ page }) => {
+  compose('stop', 'database')
+  await page.goto('/stato')
+
+  await siLegge(page, 'Database', 'Non risponde')
+  await siLegge(page, 'Accessi', 'Funziona')
+  expect(accese()).toEqual(['accessi', 'ingresso', 'keycloak', 'sito'])
+})
+
+test('Si spegne Accessi', async ({ page }) => {
+  compose('stop', 'accessi')
+  await page.goto('/stato')
+
+  await siLegge(page, 'Accessi', 'Non risponde')
+  await siLegge(page, 'Database', 'Non si sa')
+  await siLegge(page, 'Keycloak', 'Funziona')
+  expect(accese()).toEqual(['database', 'ingresso', 'keycloak', 'sito'])
+})
+
+test('Si spegne Keycloak', async ({ page }) => {
+  compose('stop', 'keycloak')
+  await page.goto('/stato')
+
+  await siLegge(page, 'Keycloak', 'Non risponde')
+  await siLegge(page, 'Accessi', 'Funziona')
+  await siLegge(page, 'Database', 'Funziona')
+  expect(accese()).toEqual(['accessi', 'database', 'ingresso', 'sito'])
+})
