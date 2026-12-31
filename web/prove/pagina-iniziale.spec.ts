@@ -35,13 +35,18 @@ test('Lettore di schermo', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'it')
 })
 
-test('Schermo piccolo', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 })
+test('Schermo piccolo', async ({ browser }) => {
+  // "isMobile" imita un telefono: una finestra stretta non basta, il telefono può rimpicciolire la pagina.
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, isMobile: true })
   await page.goto('/')
 
   // "ratio: 1" chiede che l'elemento sia tutto dentro lo schermo, non solo in parte.
   await expect(page.locator('h1')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('h1 + p')).toBeInViewport({ ratio: 1 })
+
+  // Senza la riga "viewport" di index.html la pagina sarebbe larga 980 pixel, con il testo minuscolo.
+  const larghezza = await page.locator('html').evaluate((e) => e.clientWidth)
+  expect(larghezza, 'la pagina è larga quanto lo schermo').toBe(360)
 
   // Se il contenuto è più largo del suo spazio, la pagina scorre di lato o il testo è tagliato.
   for (const elemento of ['html', 'h1', 'p']) {
