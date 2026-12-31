@@ -8,4 +8,4 @@
 
 ## 2. Il README
 
-- [ ] 2.1 Aggiorna `README.md`: Docker fra ciò che serve, copia di `.env.example`, `pnpm avvia`, `pnpm ferma`, come ripartire da zero, che cosa fare se la porta 8080 è occupata, tabella delle cartelle. Verifica: i comandi scritti funzionano in un clone pulito
+- [x] 2.1 Aggiorna `README.md`: Docker fra ciò che serve, copia di `.env.example`, `pnpm avvia`, `pnpm ferma`, come ripartire da zero, che cosa fare se la porta 8080 è occupata, tabella delle cartelle. Verifica: i comandi scritti funzionano in un clone pulito
