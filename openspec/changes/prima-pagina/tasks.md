@@ -8,3 +8,7 @@
 ## 2. Gli indirizzi sbagliati
 
 - [x] 2.1 Mostra "Pagina non trovata", con il collegamento alla pagina iniziale. Verifica: passano le prove "Indirizzo sbagliato" e "Ritorno all'inizio con la tastiera"
+
+## 3. Il README
+
+- [ ] 3.1 Aggiorna in `README.md` "Dove siamo" e la tabella delle cartelle: nomina la prima pagina e `docs/prodotto.md`. Verifica: ogni cartella e ogni file nominati esistono, e il testo descrive ciò che c'è adesso
