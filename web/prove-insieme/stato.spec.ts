@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 import { avvia, compose } from './comandi.ts'
 
@@ -51,4 +52,41 @@ test('Si spegne Keycloak', async ({ page }) => {
   await siLegge(page, 'Accessi', 'Funziona')
   await siLegge(page, 'Database', 'Funziona')
   expect(accese()).toEqual(['accessi', 'database', 'ingresso', 'sito'])
+})
+
+// Preme il pulsante e aspetta la nuova risposta di Accessi: così non si legge lo stato di prima.
+async function controllaDiNuovo(page: Page) {
+  const risposta = page.waitForResponse('**/api/accessi/stato', { timeout: 10_000 })
+  await page.getByRole('button', { name: 'Controlla di nuovo' }).click()
+  await risposta
+}
+
+test('Il database si riaccende', async ({ page }) => {
+  // Il nome e l'ora di avvio dei due container: se uno si riavvia, l'ora cambia.
+  const avvii = () => {
+    const container = compose('ps', '--quiet', 'accessi', 'keycloak').trim().split('\n')
+    return execFileSync('docker', ['inspect', '--format', '{{.Name}} {{.State.StartedAt}}', ...container]).toString()
+  }
+  const avviiPrima = avvii()
+  compose('stop', 'database')
+  await page.goto('/stato')
+  await siLegge(page, 'Database', 'Non risponde')
+
+  avvia()
+  await controllaDiNuovo(page)
+
+  await siLegge(page, 'Accessi', 'Funziona')
+  await siLegge(page, 'Database', 'Funziona')
+  await siLegge(page, 'Keycloak', 'Funziona')
+  expect(avvii()).toBe(avviiPrima)
+})
+
+test('Il database è ancora spento', async ({ page }) => {
+  compose('stop', 'database')
+  await page.goto('/stato')
+  await siLegge(page, 'Database', 'Non risponde')
+
+  await controllaDiNuovo(page)
+
+  await siLegge(page, 'Database', 'Non risponde')
 })
