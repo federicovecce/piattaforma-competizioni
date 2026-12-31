@@ -1,15 +1,17 @@
 Commit verificato: a0eeb7590fe8ba92099ac5ca61e856eabc083a9c
 Problemi critici: 0
-Controlli non eseguiti: 2
+Controlli non eseguiti: 0
 
 # Verifica di `avvio-comune`
 
 Verificatore: `verificatore-avvio`, che non ha scritto né la change né il codice. Prove fatte il 31/12/2026 in un clone separato del ramo, su Linux, con Docker 29.10.2, Compose 5.8.1, Node.js 22.24.0, pnpm 10.28.0 e il Chromium di Playwright già presente.
 
-## Controlli non eseguiti
+## Due punti chiusi dopo la prima stesura
 
-1. **La dichiarazione dell'implementatore di aver caricato la skill `openspec-apply-change`.** Non la trovo nella pull request, nei suoi commenti o nei commit, e nessuno me l'ha riferita. Il commit vuoto con `Apply: ready 0/4` c'è e precede il codice, ma non dice se la skill è stata caricata. Può confermarlo chi coordina.
-2. **Le vulnerabilità note delle immagini Docker** (PostgreSQL 18.7, Keycloak 26.8.4, Traefik 3.8.3, `node:24-slim`). Qui manca un programma che le analizzi e la rete non permette di consultare gli elenchi pubblici. Per le librerie di pnpm il controllo è fatto: `pnpm audit` non trova niente.
+La prima stesura di questo rapporto (commit `3fd85ec`) contava due controlli non eseguiti. Il codice da allora non è cambiato.
+
+1. **La skill `openspec-apply-change`.** L'implementatore ha dichiarato di averla caricata. Il coordinatore ne riporta le parole: «openspec-apply-change caricata con lo strumento Skill prima di toccare i file» e «instructions apply: all'inizio state: ready, 0/4; alla fine state: all_done, 4/4». La dichiarazione c'è e concorda con il commit vuoto `Apply: ready 0/4` e con i 4 task chiusi. Non ho visto il messaggio originale e non posso dimostrare che sia vera.
+2. **Le vulnerabilità.** Il 31/12/2026 l'autore ha deciso che nella Parte 2 il controllo riguarda solo le librerie, di pnpm e di .NET. Questa change usa solo quelle di pnpm: `pnpm audit` non trova niente. **Le immagini Docker non sono state analizzate** (PostgreSQL 18.7, Keycloak 26.8.4, Traefik 3.8.3, `node:24-slim`): si controllano nella Parte 3, prima della messa online.
 
 ## Esito della skill `openspec-verify-change`
 
@@ -91,7 +93,7 @@ Ho lanciato `pnpm prova:insieme` anche sui commit dei task 1.1 e 1.2: passano 4 
 - **Database separabile.** Nessun legame fra le due aree. Ogni utente ha la propria password e non è amministratore.
 - **Segreti e librerie.** Solo password dimostrative in `.env.example`. `.env` è ignorato da Git e non entra nel container del sito. Nessuna libreria nuova.
 - **Codice in più.** Il secondo gruppo di prove in `web/playwright.insieme.config.ts` è vuoto: serve alle change seguenti.
-- **GitHub.** Sul commit verificato `Prodotto` è verde, con le stesse 18 prove. `Procedura` è rosso perché manca questo rapporto.
+- **GitHub.** Sul commit verificato `Prodotto` è verde, con le stesse 18 prove. `Procedura` era rosso perché mancava questo rapporto.
 
 ## Problemi
 
@@ -101,10 +103,11 @@ Nessuno critico, nessuno medio, tre lievi.
 2. **Lieve: con la porta occupata, il container del sito resta acceso.** La specifica chiede solo l'errore, e rilanciare `pnpm avvia` funziona. Il README non dice che chi rinuncia deve lanciare `pnpm ferma`. Dove: `README.md`, riga 93. Per rifarlo: occupa la 8080, `pnpm avvia`, `docker ps`.
 3. **Lieve: `web/tsconfig.node.json` manca dall'elenco dei file nella proposta.** La pull request lo dichiara. Dove: `openspec/changes/avvio-comune/proposal.md`, sezione "Impact".
 
-**Valutazione finale:** nessun problema critico nei controlli eseguiti, tre suggerimenti. Restano due controlli non eseguiti, descritti all'inizio.
+**Valutazione finale:** nessun problema critico, nessun avviso e tre suggerimenti da considerare. La change si può archiviare.
 
 ## Limiti
 
+- Le immagini Docker non sono state analizzate, per decisione dell'autore.
 - I container di questo ambiente non raggiungono la rete. Per costruire il sito ho aggiunto, con `COMPOSE_FILE`, un file che indica il proxy. Su GitHub la costruzione riesce senza aiuti.
 - Le immagini erano già scaricate: il primo avvio da zero l'ho visto solo nell'esito di `Prodotto`.
 - Dei comandi del README non ho lanciato lo scaricamento del browser né `lsof`.
