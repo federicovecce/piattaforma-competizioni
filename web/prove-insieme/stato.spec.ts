@@ -6,7 +6,8 @@ import { avvia, compose } from './comandi.ts'
 // Qui le parti sono vere e si spengono davvero. I casi con risposte finte sono in web/prove/.
 
 // Anche se una prova fallisce, la seguente trova tutto acceso.
-test.afterEach(() => avvia())
+// Senza "--build", a differenza di "pnpm avvia": le immagini ci sono già e non si ricostruiscono.
+test.afterEach(() => void compose('up', '--wait'))
 
 const accese = () => compose('ps', '--services').trim().split('\n').sort()
 

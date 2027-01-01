@@ -2,7 +2,7 @@
 
 ## 1. La prova con le parti vere
 
-- [ ] 1.1 Prova la pagina con le parti accese e poi spente una alla volta. Verifica: passano le prove "Piattaforma appena avviata", "Si spegne il database", "Si spegne Accessi" e "Si spegne Keycloak"
+- [x] 1.1 Prova la pagina con le parti accese e poi spente una alla volta. Verifica: passano le prove "Piattaforma appena avviata", "Si spegne il database", "Si spegne Accessi" e "Si spegne Keycloak"
 - [x] 1.2 Prova il ritorno alla normalità. Verifica: passano le prove "Il database si riaccende" e "Il database è ancora spento"
 
 ## 2. Il README
