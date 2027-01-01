@@ -1,4 +1,4 @@
-Commit verificato: 8d6033f8e5669ccd194684158303ba01ac6f1a1c
+Commit verificato: 6b010d3763f5c891974ab836b890cbc310f8e99e
 Problemi critici: 0
 Controlli non eseguiti: 0
 
@@ -6,11 +6,30 @@ Controlli non eseguiti: 0
 
 Verificatore: `verificatore-insieme`, che non ha scritto né la change né il codice. Prove fatte fra il 31/12/2026 e il 01/01/2027 in un clone pulito del ramo, su Linux, con il Chromium di Playwright già presente.
 
+## Terza verifica
+
+Dopo la verifica del capitolo è cambiato solo `README.md`, in due punti: la memoria usata e il rientro in Keycloak dopo aver riacceso il database.
+
+**Rifatto su `6b010d3`:** le due affermazioni, `pnpm controlla` intero una volta, le regole sui commit, le skill ricaricate con lo strumento Skill.
+
+**Non rifatto, perché codice e prove di questa change sono identici:** i sei esempi a mano, i casi storti, tutti i guasti, le altre parti del README, `pnpm prova:controlli`, il controllo delle librerie. Il capitolo contiene anche la correzione di `accessi.spec.ts` (pull request 13), già provata in una copia nella seconda verifica. I risultati delle sezioni seguenti vengono dalle verifiche precedenti, dove non è scritto altro.
+
+- **Memoria: "circa 1 GB, la maggior parte per Keycloak".** Tre avvii da zero: 0,84, 0,93 e 0,70 GB in tutto, con Keycloak fra 532 e 731 MiB. Riavvio con i dati: 0,84 GB. Il verificatore del capitolo ha misurato circa 1,04 GB. Come misura arrotondata va bene, e Keycloak usa sempre più di due terzi del totale.
+- **Rientro in Keycloak.** Ho spento il database, lanciato `pnpm avvia` e riaperto l'indirizzo finché sono entrato:
+
+| Prima di spegnere il database | Tentativi falliti | Entrato al | Keycloak riavviato |
+|---|---|---|---|
+| nessun accesso | 3, "We are sorry... An internal server error has occurred" | quarto | no |
+| un accesso | 1, "We are sorry... Unexpected error..." | secondo | no |
+| sei accessi insieme, database spento per 60 secondi | 1, lo stesso messaggio | secondo | no |
+
+La spiegazione del README sui vecchi collegamenti è coerente con ciò che ho visto, ma non ho controllato il registro di Keycloak.
+
 ## Seconda verifica
 
 La prima stesura (commit `1aa24bb`) riguardava `3d129a0`. Da allora sono cambiati `web/prove-insieme/stato.spec.ts`, una riga, e `README.md`, quattro punti.
 
-**Rifatto sul commit nuovo:**
+**Rifatto su `8d6033f`:**
 
 - i sei esempi a mano;
 - `pnpm controlla` intero, una volta;
@@ -40,9 +59,9 @@ Le immagini del sito e di Accessi sono state costruite con un file aggiuntivo pe
 | Correttezza | 2 requisiti su 2 realizzati, 6 esempi su 6 con una prova |
 | Coerenza | decisioni del design rispettate |
 
-Nessun problema critico, nessuno da correggere, un suggerimento.
+Nessun problema critico, nessuno da correggere, due suggerimenti.
 
-**Come è stata caricata.** `parte2-verifica` e `openspec-verify-change` sono state ricaricate con lo strumento Skill prima di questa seconda verifica. OpenSpec risponde 3 task su 3, `all_done`, change valida.
+**Come è stata caricata.** `parte2-verifica` e `openspec-verify-change` sono state ricaricate con lo strumento Skill prima della seconda e della terza verifica. OpenSpec risponde 3 task su 3, `all_done`, change valida.
 
 **Non applicabile:** database separabile e isolamento fra federazioni. La change aggiunge solo prove e README.
 
@@ -104,7 +123,7 @@ L'esempio "Piattaforma appena avviata" non è mai fallito per una modifica mirat
 Ho provato, nell'ordine in cui sono scritti, i comandi e i risultati descritti.
 
 - **Avvio.** Senza `.env` si ferma e lo dice. Con `.env` si accende: due righe `ERROR: relation ... does not exist` al primo avvio, nessuna al secondo. I quattro indirizzi si aprono e l'utente `admin` entra in Keycloak.
-- **Memoria.** Quattro misure di `docker stats`: totale fra 755 e 877 MiB, Keycloak fra 568 e 666. "Circa 800" e "quasi 700" vanno bene come esempio.
+- **Memoria.** Quattro misure di `docker stats`: totale fra 755 e 877 MiB, Keycloak fra 568 e 666. Il testo di allora diceva "circa 800 MB": ora vale la terza verifica.
 - **`pnpm ferma`.** Spegne tutto e i dati restano. Senza `.env` non spegne niente: i cinque container restano accesi.
 - **Ripartire da zero.** Con le password cambiate, senza `down --volumes` il database risulta "Non risponde" e la nuova password di `admin` è rifiutata. Dopo `down --volumes` tutto funziona.
 - **`pnpm sito`.** Le pagine si aprono anche con la piattaforma spenta. Ctrl+C, imitato con lo stesso segnale, scrive `ELIFECYCLE`.
@@ -116,8 +135,9 @@ Ho provato, nell'ordine in cui sono scritti, i comandi e i risultati descritti.
 ## Problemi, in ordine di gravità
 
 1. **Suggerimento. Un errore di Docker Hub può ancora far fallire i controlli.** La prova "Il database si riaccende" lancia `pnpm avvia`, come chiede la specifica, e così fanno tre prove dell'avvio. Adesso però un errore passeggero non trascina più le prove seguenti di questa change. Se `Prodotto` fallisce con `failed to resolve source metadata`, basta rilanciarlo.
+2. **Suggerimento. Il messaggio di Keycloak non è sempre quello citato.** `README.md`, "Spegnere una parte per prova": chi non era mai entrato prima legge "We are sorry... An internal server error has occurred", non "Unexpected error". È proprio il caso di chi segue il README nell'ordine. Basterebbe citare solo "We are sorry...". Il rimedio scritto funziona comunque.
 
-**I tre problemi della prima verifica sono chiusi.** Il container lasciato dalla prova sulla porta 8082 non resta più: la correzione è nella pull request 13, già unita a `capitolo/2.2`, e questo ramo da solo non la contiene ancora. Le frasi del README su porte e Keycloak sono corrette.
+**I tre problemi della prima verifica sono chiusi.** Il container lasciato dalla prova sulla porta 8082 non resta più: la correzione è nella pull request 13, già unita a `capitolo/2.2`, e adesso anche in questo ramo. Le frasi del README su porte e Keycloak sono corrette.
 
 Un'osservazione senza richiesta: subito dopo un `pause` e `unpause` del database, `pnpm avvia` può fallire con `database-1 is unhealthy`, perché Docker ricontrolla la salute ogni 30 secondi. Mi è successo due volte. Nessun percorso del README usa `pause`.
 
@@ -125,8 +145,8 @@ Un'osservazione senza richiesta: subito dopo un `pause` e `unpause` del database
 
 - **File cambiati.** `README.md`, `web/prove-insieme/stato.spec.ts` e le tre caselle di `tasks.md`: quelli dichiarati, oltre a questo rapporto. Le specifiche della change sono uguali a quelle approvate.
 - **`.github/workflows/`, `controlli/`, `.claude/` e `CLAUDE.md`** sono identici a `main`.
-- **Procedura.** Il primo commit, `d60b5dd`, è vuoto e contiene `Apply: ready 0/3`. Seguono tre commit, uno per task. Per la correzione: `36f9a97` riapre i task 1.1 e 2.1, `bca9216` è vuoto con `Apply: ready 1/3`, poi un commit per ogni task richiuso. Tutti hanno `Agente: implementatore-insieme`. L'implementatore ha dichiarato di aver caricato `openspec-apply-change` tutte e due le volte: la dichiarazione mi è stata riferita dal coordinatore.
-- **`pnpm controlla`:** riuscito sul commit nuovo, in 2 minuti e mezzo. 6 elementi di OpenSpec, 8 prove di Accessi, 19 del sito, 20 sulla piattaforma. `pnpm prova:controlli`: 48 casi, come previsto (prima verifica).
+- **Procedura.** Il primo commit, `d60b5dd`, è vuoto e contiene `Apply: ready 0/3`. Seguono tre commit, uno per task. Per la correzione: `36f9a97` riapre i task 1.1 e 2.1, `bca9216` è vuoto con `Apply: ready 1/3`, poi un commit per ogni task richiuso. Per il README: `0e3b267` riapre il task 2.1, `e4fe99e` è vuoto con `Apply: ready 2/3`, `6b010d3` lo richiude. Tutti hanno `Agente: implementatore-insieme`. L'implementatore ha dichiarato di aver caricato `openspec-apply-change` tutte e tre le volte: la dichiarazione mi è stata riferita dal coordinatore.
+- **`pnpm controlla`:** riuscito su `6b010d3`, in poco più di 2 minuti. 6 elementi di OpenSpec, 8 prove di Accessi, 19 del sito, 20 sulla piattaforma. `pnpm prova:controlli`: 48 casi, come previsto (prima verifica).
 - **Librerie.** Nessuna vulnerabilità nota da `pnpm audit` e da `dotnet list package --vulnerable`. La change non aggiunge librerie (prima verifica).
 - **GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso in attesa di questo aggiornamento. Sul commit del primo rapporto `Prodotto` era fallito per un errore 502 di Docker Hub: da lì nasce la correzione della riaccensione.
 
