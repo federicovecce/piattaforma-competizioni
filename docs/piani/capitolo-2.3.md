@@ -18,3 +18,5 @@ Le prove usano porte fisse: gli agenti che lavorano insieme lanciano `pnpm contr
 ## Differenze dalla traccia
 
 `federazioni-insieme` è in più, come `prova-insieme` nel capitolo 2.2, perché servizio e pagina nascono separati e il README toccherebbe entrambi.
+
+Specifiche approvate: af1c5ce660be4069f58c24d777a47474c970b483
