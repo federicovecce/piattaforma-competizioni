@@ -4,20 +4,20 @@ using Npgsql;
 // Le operazioni sulle federazioni. Ognuna si legge dall'alto in basso, dalla richiesta alla risposta.
 static class Federazioni
 {
-    public static async Task<IResult> Elenco(NpgsqlDataSource database)
+    public static async Task<IResult> Elenco(NpgsqlDataSource database, CancellationToken limite)
     {
         // A parità di nome viene prima la più vecchia.
         await using var richiesta = database.CreateCommand("select id, nome, indirizzo from federazioni order by nome, id");
-        await using var righe = await richiesta.ExecuteReaderAsync();
+        await using var righe = await richiesta.ExecuteReaderAsync(limite);
         var elenco = new List<Federazione>();
-        while (await righe.ReadAsync())
+        while (await righe.ReadAsync(limite))
         {
             elenco.Add(new Federazione(righe.GetInt64(0), righe.GetString(1), righe.GetString(2)));
         }
         return Results.Ok(elenco);
     }
 
-    public static async Task<IResult> Crea(NuovaFederazione nuova, NpgsqlDataSource database)
+    public static async Task<IResult> Crea(NuovaFederazione nuova, NpgsqlDataSource database, CancellationToken limite)
     {
         var nome = (nuova.Nome ?? "").Trim();
         var indirizzo = (nuova.Indirizzo ?? "").Trim().ToLowerInvariant();
@@ -39,7 +39,7 @@ static class Federazioni
         try
         {
             // Il database risponde con il numero che ha assegnato.
-            var id = (long)(await richiesta.ExecuteScalarAsync())!;
+            var id = (long)(await richiesta.ExecuteScalarAsync(limite))!;
             return Results.Json(new Federazione(id, nome, indirizzo), statusCode: StatusCodes.Status201Created);
         }
         catch (PostgresException errore) when (errore.SqlState == PostgresErrorCodes.UniqueViolation)

@@ -165,3 +165,47 @@ test('Creazione rifiutata', async ({ request }) => {
 
   expect(await leggiElenco(request)).toEqual(prima)
 })
+
+test('Database spento: si blocca dopo aver già risposto', async ({ request }) => {
+  const { richiesta, codice, risposta } = contratto['dati-non-raggiungibili']
+  // Il servizio ha già una connessione aperta quando il database si blocca.
+  expect(await leggiElenco(request)).toEqual([])
+  // "pause" congela il container: le connessioni restano aperte ma nessuno risponde.
+  compose('pause', 'database')
+
+  try {
+    for (const ricevuta of [
+      await request.get(federazioni, { timeout: 3000 }),
+      await request.post(federazioni, { data: richiesta, timeout: 3000 }),
+    ]) {
+      expect(ricevuta.status()).toBe(codice)
+      const { title, status, errors } = await ricevuta.json()
+      expect({ title, status, errors }).toEqual(risposta)
+    }
+  } finally {
+    compose('unpause', 'database')
+    // Durante la pausa anche il controllo di salute è fallito: si riparte da un database sano.
+    compose('restart', 'database')
+    compose('up', '--wait', 'database')
+  }
+})
+
+test('Database spento: la richiesta in corso si annulla', async ({ request }) => {
+  const { richiesta, codice } = contratto['dati-non-raggiungibili']
+  // Se il database è appena ripartito, la prima richiesta può trovare una connessione vecchia e fallire subito.
+  await expect.poll(async () => (await request.get(federazioni)).status()).toBe(200)
+  // Per 10 secondi un altro tiene la tabella tutta per sé, e chi vuole scriverci aspetta.
+  const blocca = 'begin; lock table accessi.federazioni; select pg_sleep(10)'
+  compose('exec', '--detach', 'database', 'psql', '--username', 'postgres', 'piattaforma', '-c', blocca)
+  const blocchi = "select count(*) from pg_locks where relation = 'accessi.federazioni'::regclass and granted"
+  await expect.poll(() => sql('accessi', blocchi)).toBe('1')
+  const salvataggi = () =>
+    sql('accessi', "select count(*) from pg_stat_activity where state = 'active' and query like 'insert%'")
+
+  const inviata = crea(request, richiesta)
+  await expect.poll(salvataggi).toBe('1')
+
+  expect((await inviata).status()).toBe(codice)
+  // Il database non sta più provando a salvare: la federazione non comparirà dopo.
+  expect(salvataggi()).toBe('0')
+})

@@ -13,4 +13,4 @@
 
 ## 3. I guasti
 
-- [ ] 3.1 Rispondi con gli errori del contratto quando la richiesta non si capisce o il database non risponde. Verifica: passano in xUnit "Richiesta incomprensibile" e "Database spento", anche con un database che accetta la connessione e tace
+- [x] 3.1 Rispondi con gli errori del contratto quando la richiesta non si capisce o il database non risponde. Verifica: passano in xUnit "Richiesta incomprensibile" e "Database spento", anche con un database che accetta la connessione e tace

@@ -1,7 +1,12 @@
+using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 // Gli esempi della specifica "federazioni" che non hanno bisogno di un database acceso, con lo stesso nome.
@@ -63,11 +68,75 @@ public class Federazioni
         Assert.Equal(atteso.ToJsonString(), errori.ToJsonString());
     }
 
-    // Manda la richiesta a un servizio senza database: sulla porta 1 non ce n'è nessuno.
+    [Theory(DisplayName = "Richiesta incomprensibile")]
+    // Non è JSON.
+    [InlineData("nome: Federazione Nuoto", "application/json")]
+    [InlineData("nome: Federazione Nuoto", "text/plain")]
+    [InlineData("", "application/json")]
+    [InlineData("null", "application/json")]
+    // Un numero al posto del nome: il testo è quello dell'esempio.
+    [InlineData(null, "application/json")]
+    public async Task RichiestaIncomprensibile(string? testo, string tipo)
+    {
+        var esempio = Contratto["richiesta-incomprensibile"]!;
+        using var servizio = Avvia(SenzaDatabase);
+
+        var contenuto = new StringContent(testo ?? esempio["richiesta"]!.ToJsonString(), Encoding.UTF8, tipo);
+        var risposta = await servizio.CreateClient().PostAsync(Indirizzo, contenuto, TestContext.Current.CancellationToken);
+
+        await ControllaRisposta(esempio, risposta);
+    }
+
+    [Theory(DisplayName = "Database spento")]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    public Task DatabaseSpento(string metodo) => ControllaGuasto(metodo, 1);
+
+    [Theory(DisplayName = "Database spento: accetta la connessione ma non risponde")]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    public async Task DatabaseBloccato(string metodo)
+    {
+        using var muto = new TcpListener(IPAddress.Loopback, 0);
+        muto.Start();
+
+        await ControllaGuasto(metodo, ((IPEndPoint)muto.LocalEndpoint).Port);
+    }
+
+    static async Task ControllaGuasto(string metodo, int porta)
+    {
+        var esempio = Contratto["dati-non-raggiungibili"]!;
+        var registro = new RegistroDiProva();
+        using var servizio = Avvia($"Host=127.0.0.1;Port={porta};Username=utente-di-prova;Password=password-di-prova", registro);
+        var client = servizio.CreateClient();
+        var richiesta = new HttpRequestMessage(new HttpMethod(metodo), Indirizzo);
+        if (metodo == "POST") richiesta.Content = JsonContent.Create(esempio["richiesta"]);
+        var orologio = Stopwatch.StartNew();
+
+        var risposta = await client.SendAsync(richiesta, TestContext.Current.CancellationToken);
+
+        Assert.True(orologio.Elapsed < TimeSpan.FromSeconds(3), $"Ha risposto dopo {orologio.Elapsed}.");
+        // La risposta è esattamente quella del contratto: non c'è posto per i dettagli tecnici.
+        await ControllaRisposta(esempio, risposta);
+        Assert.Contains(registro.Righe, riga => riga.Contains("Il servizio non riesce a usare i suoi dati: "));
+        Assert.DoesNotContain(registro.Righe, riga => riga.Contains("password-di-prova"));
+    }
+
+    // Sulla porta 1 non c'è nessun database: la connessione è rifiutata.
+    const string SenzaDatabase = "Host=127.0.0.1;Port=1";
+
+    static WebApplicationFactory<Program> Avvia(string collegamento, RegistroDiProva? registro = null) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(impostazioni =>
+        {
+            // Come nel container. Nelle prove ASP.NET Core userebbe la modalità di sviluppo, che tratta gli errori in un altro modo.
+            impostazioni.UseEnvironment("Production");
+            impostazioni.UseSetting("ConnectionStrings:Accessi", collegamento);
+            if (registro != null) impostazioni.ConfigureLogging(registri => registri.AddProvider(registro));
+        });
+
     static async Task<HttpResponseMessage> Crea(JsonNode richiesta)
     {
-        using var servizio = new WebApplicationFactory<Program>().WithWebHostBuilder(impostazioni =>
-            impostazioni.UseSetting("ConnectionStrings:Accessi", "Host=127.0.0.1;Port=1"));
+        using var servizio = Avvia(SenzaDatabase);
         return await servizio.CreateClient().PostAsJsonAsync(Indirizzo, richiesta, TestContext.Current.CancellationToken);
     }
 
