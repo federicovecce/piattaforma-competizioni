@@ -233,3 +233,54 @@ test('Errore corretto', async ({ page }) => {
   await expect(page.getByText('Federazione creata: Federazione Nuoto.', { exact: true })).toBeVisible()
   await expect(page.locator('.errore')).toHaveCount(0)
 })
+
+test('Il servizio non può salvare', async ({ page }) => {
+  await fingi(page, { creazione: esempio('dati-non-raggiungibili') })
+  await page.goto('/federazioni')
+  await crea(page, nuoto)
+
+  const frase = 'Il servizio non riesce a usare i suoi dati. Riprova fra poco.'
+  await expect(page.getByText(frase, { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Nome')).toHaveValue(nuoto.nome)
+  await expect(page.getByLabel('Indirizzo web')).toHaveValue(nuoto.indirizzo)
+
+  // I dati tornano: basta premere di nuovo, senza riscrivere niente.
+  await fingi(page, {})
+  await page.getByRole('button', { name: 'Crea federazione' }).click()
+  await expect(page.getByText('Federazione creata: Federazione Nuoto.', { exact: true })).toBeVisible()
+  await expect(page.getByText(frase)).toHaveCount(0)
+})
+
+test('Salvataggio senza risposta', async ({ page }) => {
+  const frase = "Non so se la federazione è stata salvata. Ricarica la pagina e controlla l'elenco."
+  const risposte: Risposta[] = [
+    spento,
+    paginaDelSito,
+    { status: 201, json: null },
+    { status: 201, json: { messaggio: 'altro' } },
+    { status: 400, json: { messaggio: 'altro' } },
+    // Un guasto che il contratto non prevede: il servizio può essersi rotto dopo aver salvato.
+    { status: 500, json: { title: 'An error occurred.', status: 500 } },
+  ]
+  for (const risposta of risposte) {
+    await fingi(page, { creazione: risposta })
+    await page.goto('/federazioni')
+    await crea(page, nuoto)
+    await expect(page.getByText(frase, { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Nome')).toHaveValue(nuoto.nome)
+    await expect(page.getByLabel('Indirizzo web')).toHaveValue(nuoto.indirizzo)
+  }
+
+  // La creazione resta senza risposta. L'elenco invece arriva.
+  await page.route(FEDERAZIONI, async (richiesta) => {
+    if (richiesta.request().method() === 'GET') await richiesta.fallback()
+  })
+  await page.goto('/federazioni')
+  await crea(page, nuoto)
+  // Dopo 4 secondi la pagina aspetta ancora, dopo 5 smette.
+  await page.waitForTimeout(4000)
+  expect(await page.getByText(frase).count()).toBe(0)
+  await expect(page.getByText(frase, { exact: true })).toBeVisible({ timeout: 2000 })
+  await expect(page.getByLabel('Nome')).toHaveValue(nuoto.nome)
+  await expect(page.getByLabel('Indirizzo web')).toHaveValue(nuoto.indirizzo)
+})

@@ -49,7 +49,15 @@ function PaginaFederazioni() {
       // L'ordine lo decide il servizio: si rilegge l'elenco invece di aggiungere una riga.
       aggiornaElenco()
     }
-    if (esito.tipo === 'rifiutata') setErrori(esito.errori)
+    if (esito.tipo === 'rifiutata') {
+      setRisultato(esito.motivo)
+      setErrori(esito.errori)
+    }
+    if (esito.tipo === 'non si sa') {
+      setRisultato(
+        "Non so se la federazione è stata salvata. Ricarica la pagina e controlla l'elenco.",
+      )
+    }
   }
 
   return (
