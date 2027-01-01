@@ -55,6 +55,8 @@ pnpm avvia
 
 Il comando accende database, Keycloak, Accessi, sito e porta d'ingresso, e finisce quando sono tutti pronti. La prima volta scarica le immagini e può durare qualche minuto. Intanto scorrono i messaggi delle varie parti: al primo avvio il database scrive alcune righe `ERROR: relation ... does not exist`, perché Keycloak cerca le sue tabelle prima di crearle. È normale.
 
+Il comando ha bisogno della rete anche dopo la prima volta, perché ricontrolla le immagini di partenza del sito e di Accessi. Se sei senza rete e non hai cambiato il codice, usa `docker compose up --wait`: accende le immagini già costruite.
+
 | Indirizzo | Che cosa si apre |
 |---|---|
 | `http://localhost:8080` | il sito |
@@ -82,7 +84,9 @@ Con la piattaforma avviata apri `http://localhost:8080/stato`. Poi spegni il dat
 docker compose stop database
 ```
 
-Torna alla pagina e premi "Controlla di nuovo": accanto a Database leggi "Non risponde", mentre Accessi continua a funzionare. Per riaccendere ciò che è spento:
+Torna alla pagina e premi "Controlla di nuovo": accanto a Database leggi "Non risponde", mentre Accessi continua a funzionare. Anche Keycloak resta "Funziona": la pagina controlla solo che risponda, e senza database risponde ancora.
+
+Per riaccendere ciò che è spento:
 
 ```bash
 pnpm avvia
@@ -122,12 +126,14 @@ Con `pnpm prova:controlli` puoi provare anche i controlli sulle pull request: du
 
 ## Se la porta è occupata
 
-La piattaforma usa la porta 8080, il sito da solo la 5173, le prove la 4173, la 8081 e la 8082. Se una di queste è già in uso il comando si ferma e lo dice, con un messaggio come questi:
+La piattaforma usa la porta 8080, il sito da solo la 5173, le prove la 4173, la 8081 e la 8082. Se la 8080, la 5173 o la 4173 è già in uso, il comando si ferma e lo dice con un messaggio come questi:
 
 - `failed to bind host port 127.0.0.1:8080/tcp: address already in use`: la usa un altro programma.
 - `Port 5173 is already in use`: la usa un altro programma.
 - `Found another Vite dev process for this project`: il sito è già avviato in un altro terminale.
 - `http://localhost:4173 is already used`: la usa un altro programma, oppure un sito di prova rimasto acceso.
+
+Con la 8081 o la 8082 occupata fallisce invece una delle prove sulla piattaforma, e il suo errore contiene `address already in use`. Con la 8082 le altre prove continuano: trovi l'errore alla fine.
 
 Chiudi il programma che occupa la porta e riprova. Se non sai quale sia, su macOS e Linux cercalo così, con il numero della porta che ti serve:
 
