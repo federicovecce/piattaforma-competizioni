@@ -1,0 +1,90 @@
+{
+  "elenco": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/federazioni",
+    "codice": 200,
+    "risposta": [
+      { "id": 2, "nome": "Federazione Atletica", "indirizzo": "atletica" },
+      { "id": 1, "nome": "Federazione Nuoto", "indirizzo": "nuoto" }
+    ]
+  },
+  "elenco-vuoto": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/federazioni",
+    "codice": 200,
+    "risposta": []
+  },
+  "creata": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": "Federazione Nuoto", "indirizzo": "nuoto" },
+    "codice": 201,
+    "risposta": { "id": 1, "nome": "Federazione Nuoto", "indirizzo": "nuoto" }
+  },
+  "campi-mancanti": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": "", "indirizzo": "" },
+    "codice": 400,
+    "risposta": {
+      "title": "Controlla i campi indicati.",
+      "status": 400,
+      "errors": {
+        "nome": ["Scrivi il nome della federazione."],
+        "indirizzo": ["Scrivi l'indirizzo web."]
+      }
+    }
+  },
+  "campi-sbagliati": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": {
+      "nome": "Federazione Nuoto Federazione Nuoto Federazione Nuoto Federazione Nuoto Federazione Nuoto Federazione",
+      "indirizzo": "nuoto italia"
+    },
+    "codice": 400,
+    "risposta": {
+      "title": "Controlla i campi indicati.",
+      "status": 400,
+      "errors": {
+        "nome": ["Il nome può avere al massimo 100 caratteri."],
+        "indirizzo": [
+          "Usa da 3 a 30 caratteri: lettere senza accenti, numeri e trattini. Comincia con una lettera e non finire con un trattino."
+        ]
+      }
+    }
+  },
+  "indirizzo-usato": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": "Nuoto Italia", "indirizzo": "nuoto" },
+    "codice": 409,
+    "risposta": {
+      "title": "Controlla i campi indicati.",
+      "status": 409,
+      "errors": {
+        "indirizzo": ["Questo indirizzo è già usato da un'altra federazione."]
+      }
+    }
+  },
+  "richiesta-incomprensibile": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": 5, "indirizzo": "nuoto" },
+    "codice": 400,
+    "risposta": {
+      "title": "La richiesta non è scritta nel modo previsto.",
+      "status": 400
+    }
+  },
+  "dati-non-raggiungibili": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": "Federazione Nuoto", "indirizzo": "nuoto" },
+    "codice": 503,
+    "risposta": {
+      "title": "Il servizio non riesce a usare i suoi dati. Riprova fra poco.",
+      "status": 503
+    }
+  }
+}
