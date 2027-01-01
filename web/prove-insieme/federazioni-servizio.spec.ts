@@ -122,3 +122,46 @@ test('Avvio ripetuto', async ({ request }) => {
 
   expect(await leggiElenco(request)).toEqual([risposta])
 })
+
+test('Indirizzo già usato', async ({ request }) => {
+  const { richiesta, codice, risposta } = contratto['indirizzo-usato']
+  await crea(request, contratto['creata'].richiesta)
+
+  // Con le maiuscole l'indirizzo è lo stesso.
+  for (const indirizzo of [richiesta.indirizzo, 'NUOTO']) {
+    const ricevuta = await crea(request, { nome: richiesta.nome, indirizzo })
+
+    expect(ricevuta.status()).toBe(codice)
+    // ASP.NET Core aggiunge altre voci, che il contratto non prevede.
+    const { title, status, errors } = await ricevuta.json()
+    expect({ title, status, errors }).toEqual(risposta)
+  }
+})
+
+test('Nello stesso momento', async ({ request }) => {
+  // Si ripete con indirizzi diversi: una volta sola potrebbe andare bene per caso.
+  for (let volta = 1; volta <= 10; volta++) {
+    const indirizzo = `nuoto-${volta}`
+
+    const ricevute = await Promise.all([
+      crea(request, { nome: 'Federazione Nuoto', indirizzo }),
+      crea(request, { nome: 'Nuoto Italia', indirizzo }),
+    ])
+
+    expect(ricevute.map((ricevuta) => ricevuta.status()).sort()).toEqual([201, 409])
+    const salvate = (await leggiElenco(request)).filter((salvata: any) => salvata.indirizzo === indirizzo)
+    expect(salvate).toHaveLength(1)
+  }
+})
+
+test('Creazione rifiutata', async ({ request }) => {
+  await crea(request, contratto['creata'].richiesta)
+  const prima = await leggiElenco(request)
+  expect(prima).toHaveLength(1)
+
+  for (const nome of ['campi-mancanti', 'campi-sbagliati', 'indirizzo-usato']) {
+    expect((await crea(request, contratto[nome].richiesta)).status()).toBe(contratto[nome].codice)
+  }
+
+  expect(await leggiElenco(request)).toEqual(prima)
+})

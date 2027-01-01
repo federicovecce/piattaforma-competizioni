@@ -36,9 +36,18 @@ static class Federazioni
         await using var richiesta = database.CreateCommand("insert into federazioni (nome, indirizzo) values ($1, $2) returning id");
         richiesta.Parameters.AddWithValue(nome);
         richiesta.Parameters.AddWithValue(indirizzo);
-        // Il database risponde con il numero che ha assegnato.
-        var id = (long)(await richiesta.ExecuteScalarAsync())!;
-        return Results.Json(new Federazione(id, nome, indirizzo), statusCode: StatusCodes.Status201Created);
+        try
+        {
+            // Il database risponde con il numero che ha assegnato.
+            var id = (long)(await richiesta.ExecuteScalarAsync())!;
+            return Results.Json(new Federazione(id, nome, indirizzo), statusCode: StatusCodes.Status201Created);
+        }
+        catch (PostgresException errore) when (errore.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            // Non si cerca prima se l'indirizzo è libero: fra la ricerca e il salvataggio un altro potrebbe prenderlo.
+            errori["indirizzo"] = ["Questo indirizzo è già usato da un'altra federazione."];
+            return CampiSbagliati(StatusCodes.Status409Conflict, errori);
+        }
     }
 
     static IResult CampiSbagliati(int codice, Dictionary<string, string[]> errori) =>
