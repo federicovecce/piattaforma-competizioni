@@ -30,11 +30,10 @@ const TITOLO_DEI_CAMPI = 'Controlla i campi indicati.'
 function cercaSbagli(contratto: Contratto) {
   const sbagli: string[] = []
   for (const nome of NOMI) {
-    const esempio = contratto[nome]
-    if (!esempio) {
-      sbagli.push(`${nome}: manca l'esempio`)
-      continue
-    }
+    if (!contratto[nome]) sbagli.push(`${nome}: manca l'esempio`)
+  }
+  // Si controllano tutti gli esempi del file, anche quelli aggiunti dopo.
+  for (const [nome, esempio] of Object.entries(contratto)) {
     const parti = ['metodo', 'percorso', 'codice', 'risposta']
     if (esempio.metodo === 'POST') parti.push('richiesta')
     for (const parte of parti) {
@@ -48,15 +47,26 @@ function cercaSbagli(contratto: Contratto) {
   return sbagli
 }
 
+// Un testo vuoto o di soli spazi non dice niente a chi legge.
+function haTesto(valore: unknown) {
+  return typeof valore === 'string' && valore.trim() !== ''
+}
+
 // La forma che ogni risposta di errore deve avere.
 function cercaSbagliErrore({ codice, risposta }: Esempio) {
   const sbagli: string[] = []
-  if (!risposta?.title) sbagli.push('manca "title"')
+  if (!haTesto(risposta?.title)) sbagli.push('manca una frase in "title"')
   if (risposta?.status !== codice) sbagli.push(`"status" è diverso dal codice ${codice}`)
-  if (risposta?.title === TITOLO_DEI_CAMPI && !risposta.errors) sbagli.push('manca "errors"')
+
+  // "errors" c'è solo se l'errore riguarda dei campi, e allora ne nomina almeno uno.
+  const campi = Object.entries(risposta?.errors ?? {})
+  const riguardaCampi = risposta?.title === TITOLO_DEI_CAMPI || risposta?.errors !== undefined
+  if (riguardaCampi && campi.length === 0) sbagli.push('mancano i campi in "errors"')
   // Ogni campo ha un elenco di messaggi, anche quando il messaggio è uno solo.
-  for (const [campo, messaggi] of Object.entries(risposta?.errors ?? {})) {
-    if (!Array.isArray(messaggi) || messaggi.length === 0) sbagli.push(`mancano i messaggi di "${campo}"`)
+  for (const [campo, messaggi] of campi) {
+    if (!Array.isArray(messaggi) || messaggi.length === 0 || !messaggi.every(haTesto)) {
+      sbagli.push(`mancano i messaggi di "${campo}"`)
+    }
   }
   return sbagli
 }
@@ -125,19 +135,43 @@ test('Errore che non riguarda un campo', () => {
 })
 
 test('Errore scritto in un altro modo', () => {
+  // Ogni volta si rovina una copia nuova, in un punto solo.
   const senzaTitolo = structuredClone(contratto)
   delete senzaTitolo['dati-non-raggiungibili'].risposta.title
-  expect(cercaSbagli(senzaTitolo)).toEqual(['dati-non-raggiungibili: manca "title"'])
+  expect(cercaSbagli(senzaTitolo)).toEqual(['dati-non-raggiungibili: manca una frase in "title"'])
+
+  for (const title of ['', '   ', 5]) {
+    const altroTitolo = structuredClone(contratto)
+    altroTitolo['dati-non-raggiungibili'].risposta.title = title
+    expect(cercaSbagli(altroTitolo)).toEqual(['dati-non-raggiungibili: manca una frase in "title"'])
+  }
 
   const altroStatus = structuredClone(contratto)
   altroStatus['indirizzo-usato'].risposta.status = 400
   expect(cercaSbagli(altroStatus)).toEqual(['indirizzo-usato: "status" è diverso dal codice 409'])
+})
 
-  const senzaCampi = structuredClone(contratto)
-  delete senzaCampi['campi-mancanti'].risposta.errors
-  expect(cercaSbagli(senzaCampi)).toEqual(['campi-mancanti: manca "errors"'])
+test('Errore in un campo senza campi o messaggi', () => {
+  const senzaErrors = structuredClone(contratto)
+  delete senzaErrors['campi-mancanti'].risposta.errors
+  expect(cercaSbagli(senzaErrors)).toEqual(['campi-mancanti: mancano i campi in "errors"'])
 
-  const senzaMessaggi = structuredClone(contratto)
-  senzaMessaggi['campi-sbagliati'].risposta.errors.nome = []
-  expect(cercaSbagli(senzaMessaggi)).toEqual(['campi-sbagliati: mancano i messaggi di "nome"'])
+  // Con un altro titolo, "errors" vuoto resta uno sbaglio.
+  for (const nome of ['campi-mancanti', 'dati-non-raggiungibili']) {
+    const senzaCampi = structuredClone(contratto)
+    senzaCampi[nome].risposta.errors = {}
+    expect(cercaSbagli(senzaCampi)).toEqual([`${nome}: mancano i campi in "errors"`])
+  }
+
+  for (const messaggi of [[], [''], ['   '], 'Un testo fuori da un elenco']) {
+    const senzaMessaggi = structuredClone(contratto)
+    senzaMessaggi['campi-sbagliati'].risposta.errors.nome = messaggi
+    expect(cercaSbagli(senzaMessaggi)).toEqual(['campi-sbagliati: mancano i messaggi di "nome"'])
+  }
+})
+
+test('Errore in un esempio aggiunto dopo', () => {
+  const conUnoInPiu = structuredClone(contratto)
+  conUnoInPiu['nuovo'] = { metodo: 'GET', percorso: '/api/accessi/federazioni', codice: 500, risposta: { status: 500 } }
+  expect(cercaSbagli(conUnoInPiu)).toEqual(['nuovo: manca una frase in "title"'])
 })
