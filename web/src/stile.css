@@ -15,3 +15,9 @@ main {
 h1 {
   line-height: 1.2;
 }
+
+/* Senza "font" i pulsanti avrebbero un carattere più piccolo del testo. */
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+}

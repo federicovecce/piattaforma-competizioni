@@ -1,0 +1,99 @@
+# Le parti della piattaforma, ognuna in un container.
+# "pnpm avvia" le accende e finisce quando il controllo di salute (healthcheck) di ognuna riesce.
+name: piattaforma
+
+services:
+  # La porta d'ingresso: riceve ogni richiesta e la passa alla parte giusta.
+  ingresso:
+    image: traefik:v3.8.3
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/percorsi.yaml
+      - --ping
+    volumes:
+      - ./infra/traefik:/etc/traefik:ro
+    ports:
+      # 127.0.0.1: risponde solo a questo computer, non alla rete.
+      - 127.0.0.1:${PORTA:-8080}:80
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      # Per i primi 60 secondi si controlla ogni secondo, poi ogni 30.
+      start_period: 60s
+      start_interval: 1s
+
+  sito:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4173')"]
+      start_period: 60s
+      start_interval: 1s
+
+  # Il primo servizio in C#. Parte anche se il database è spento, e lo dice in /api/accessi/stato.
+  accessi:
+    build: servizi/Accessi
+    environment:
+      # In .NET i due trattini bassi separano i livelli: questa è la stringa ConnectionStrings:Accessi.
+      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+    healthcheck:
+      # Controlla solo che il servizio accetti richieste: un database spento non lo rende guasto.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"]
+      start_period: 60s
+      start_interval: 1s
+
+  # L'accesso delle persone. Salva i suoi dati nella propria area del database.
+  keycloak:
+    image: keycloak/keycloak:26.8.4
+    # Modalità di sviluppo: accetta http. Per un sito pubblico non va bene.
+    command: start-dev
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://database/piattaforma
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env}
+      # L'amministratore di Keycloak, creato al primo avvio.
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PASSWORD_ADMIN_KEYCLOAK:?manca. Copia .env.example in .env}
+      # Risponde sotto /keycloak e si fida dell'indirizzo che gli comunica Traefik.
+      KC_HTTP_RELATIVE_PATH: /keycloak
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+    healthcheck:
+      # L'immagine non ha curl: la richiesta si scrive a mano con bash.
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/localhost/9000
+          printf 'GET /keycloak/health/ready HTTP/1.0\r\n\r\n' >&3
+          grep --quiet '200 OK' <&3
+      start_period: 180s
+      start_interval: 1s
+
+  database:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: piattaforma
+      # ":?" ferma l'avvio e mostra il messaggio se la password manca.
+      POSTGRES_PASSWORD: ${PASSWORD_DATABASE:?manca. Copia .env.example in .env}
+      PASSWORD_KEYCLOAK: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env}
+      PASSWORD_ACCESSI: ${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+    volumes:
+      # Crea le aree e gli utenti al primo avvio.
+      - ./infra/database/utenti.sql:/docker-entrypoint-initdb.d/utenti.sql:ro
+      # I dati restano qui anche quando il container non c'è più.
+      - dati-database:/var/lib/postgresql
+    healthcheck:
+      # Durante la preparazione il database risponde solo dall'interno: con "-h database" si aspetta la fine.
+      test: ["CMD", "pg_isready", "-h", "database", "-d", "piattaforma"]
+      start_period: 60s
+      start_interval: 1s
+
+volumes:
+  dati-database:

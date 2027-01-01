@@ -1,0 +1,27 @@
+# A chi consegnare ogni richiesta, secondo l'indirizzo.
+# Se più regole vanno bene, Traefik sceglie la più lunga: quella del sito vale quindi per tutto il resto.
+http:
+  routers:
+    sito:
+      rule: PathPrefix(`/`)
+      service: sito
+    keycloak:
+      rule: Path(`/keycloak`) || PathPrefix(`/keycloak/`)
+      service: keycloak
+    accessi:
+      rule: PathPrefix(`/api/accessi/`)
+      service: accessi
+
+  services:
+    sito:
+      loadBalancer:
+        servers:
+          - url: http://sito:4173
+    keycloak:
+      loadBalancer:
+        servers:
+          - url: http://keycloak:8080
+    accessi:
+      loadBalancer:
+        servers:
+          - url: http://accessi:8080

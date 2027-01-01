@@ -1,0 +1,3 @@
+# Ciò che .NET costruisce sul computer non entra nel container, che se lo ricostruisce.
+bin
+obj

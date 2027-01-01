@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "prove"]
+  "include": ["vite.config.ts", "playwright.config.ts", "playwright.insieme.config.ts", "prove", "prove-insieme"]
 }
