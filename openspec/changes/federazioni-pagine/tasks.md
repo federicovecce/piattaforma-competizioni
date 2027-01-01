@@ -2,7 +2,7 @@
 
 ## 1. L'elenco
 
-- [ ] 1.1 Crea la pagina `/federazioni` con titolo ed elenco. Verifica: passano le prove "Elenco delle federazioni", "Nessuna federazione" ed "Elenco non disponibile"
+- [x] 1.1 Crea la pagina `/federazioni` con titolo ed elenco. Verifica: passano le prove "Elenco delle federazioni", "Nessuna federazione" ed "Elenco non disponibile"
 
 ## 2. Il modulo
 
