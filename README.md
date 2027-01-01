@@ -64,7 +64,7 @@ Il comando ha bisogno della rete anche dopo la prima volta, perché ricontrolla 
 | `http://localhost:8080/api/accessi/stato` | la risposta del servizio Accessi, che la pagina di stato legge |
 | `http://localhost:8080/keycloak/admin/` | l'amministrazione di Keycloak: utente `admin`, password `PASSWORD_ADMIN_KEYCLOAK` del file `.env` |
 
-Le cinque parti appena avviate usano circa 800 MB di memoria, di cui quasi 700 per Keycloak. È una misura di esempio, presa su Linux: sul tuo computer può cambiare. Per vedere la tua usa `docker stats --no-stream`.
+Le cinque parti appena avviate usano circa 1 GB di memoria, la maggior parte per Keycloak. È una misura di esempio, presa su Linux: sul tuo computer può cambiare. Per vedere la tua usa `docker stats --no-stream`.
 
 Per spegnere tutto:
 
@@ -92,7 +92,11 @@ Per riaccendere ciò che è spento:
 pnpm avvia
 ```
 
-Premi di nuovo il pulsante: tutte le parti tornano a "Funziona". Puoi fare lo stesso con `accessi` e `keycloak` al posto di `database`. Con Accessi spento, accanto a Database leggi "Non si sa", perché solo Accessi può dirlo.
+Premi di nuovo il pulsante: tutte le parti tornano a "Funziona".
+
+Dopo aver riacceso il database, i primi tentativi di entrare in `http://localhost:8080/keycloak/admin/` possono mostrare "We are sorry... Unexpected error". Keycloak sta ancora usando i vecchi collegamenti al database, ormai chiusi. Riapri l'indirizzo: dopo qualche tentativo entri, senza riavviare niente.
+
+Puoi fare la stessa prova con `accessi` e `keycloak` al posto di `database`. Con Accessi spento, accanto a Database leggi "Non si sa", perché solo Accessi può dirlo.
 
 ### Ripartire da zero
 
