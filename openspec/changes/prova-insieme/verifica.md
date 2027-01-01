@@ -1,19 +1,34 @@
-Commit verificato: 3d129a08c63166b6e9567b6cdd572585f4e7ae10
+Commit verificato: 8d6033f8e5669ccd194684158303ba01ac6f1a1c
 Problemi critici: 0
 Controlli non eseguiti: 0
 
 # Verifica di `prova-insieme`
 
-Verificatore: `verificatore-insieme`, che non ha scritto né la change né il codice. Prove fatte il 31/12/2026 in un clone pulito del ramo, su Linux, con il Chromium di Playwright già presente.
+Verificatore: `verificatore-insieme`, che non ha scritto né la change né il codice. Prove fatte fra il 31/12/2026 e il 01/01/2027 in un clone pulito del ramo, su Linux, con il Chromium di Playwright già presente.
+
+## Seconda verifica
+
+La prima stesura (commit `1aa24bb`) riguardava `3d129a0`. Da allora sono cambiati `web/prove-insieme/stato.spec.ts`, una riga, e `README.md`, quattro punti.
+
+**Rifatto sul commit nuovo:**
+
+- i sei esempi a mano;
+- `pnpm controlla` intero, una volta;
+- cinque guasti nel codice, nel comando di avvio e nelle prove;
+- le frasi nuove del README su rete, Keycloak e porte;
+- le regole sui commit e la skill.
+
+**Non rifatto, perché i file interessati sono identici:** i casi storti, le rotture "Accessi dice sempre che il database funziona", "Accessi si chiude", "Il pulsante non fa niente" e "Il pulsante mostra sempre Funziona", le misure di memoria, le altre parti del README, i messaggi delle porte 8080, 5173 e 4173, `pnpm prova:controlli`, il controllo delle librerie. Nelle tabelle è indicato.
 
 ## Che cosa non ho provato di persona
 
 Il numero zero in alto riguarda i controlli richiesti dalla specifica e dai task. Queste parti del README restano fuori dalle mie prove:
 
-- **`playwright install chromium`.** Qui il browser c'era già. Nel registro di `Prodotto` su questo commit ho letto che lo stesso comando scarica Chromium e che poi le prove passano.
+- **`playwright install chromium`.** Qui il browser c'era già. Nel registro di `Prodotto` su `3d129a0` ho letto che lo stesso comando scarica Chromium e che poi le prove passano.
 - **Il primo scaricamento delle immagini** e la sua durata. Qui le immagini di base c'erano già: il mio primo avvio è durato 22 secondi.
 - **Il collegamento alle istruzioni di Docker.** La rete di questo ambiente blocca `docs.docker.com`. L'indirizzo compare in un motore di ricerca con il titolo "Get Docker", ma non ho aperto la pagina. Quello di .NET risponde 200.
 - **macOS e Windows**, compreso `lsof` su macOS. Su Linux `lsof` funziona.
+- **Un computer davvero senza rete.** L'ho imitato rendendo irraggiungibile solo il registro dell'immagine di partenza del sito.
 
 Le immagini del sito e di Accessi sono state costruite con un file aggiuntivo per il proxy dell'ambiente. Non cambia il prodotto.
 
@@ -25,9 +40,9 @@ Le immagini del sito e di Accessi sono state costruite con un file aggiuntivo pe
 | Correttezza | 2 requisiti su 2 realizzati, 6 esempi su 6 con una prova |
 | Coerenza | decisioni del design rispettate |
 
-Nessun problema critico, un problema da correggere, due suggerimenti.
+Nessun problema critico, nessuno da correggere, un suggerimento.
 
-**Come è stata caricata.** Le istruzioni erano già presenti all'avvio. L'ho anche caricata con lo strumento Skill prima di scrivere il rapporto: sono le stesse. `parte2-verifica` è stata caricata all'inizio.
+**Come è stata caricata.** `parte2-verifica` e `openspec-verify-change` sono state ricaricate con lo strumento Skill prima di questa seconda verifica. OpenSpec risponde 3 task su 3, `all_done`, change valida.
 
 **Non applicabile:** database separabile e isolamento fra federazioni. La change aggiunge solo prove e README.
 
@@ -46,7 +61,7 @@ Piattaforma accesa con `pnpm avvia`, container spenti con i comandi della specif
 
 Dopo ogni spegnimento le altre quattro parti erano accese. Nell'ultimo esempio l'ora di avvio di Accessi e Keycloak è rimasta identica: è cambiata solo quella del database.
 
-## Casi storti
+## Casi storti (prima verifica)
 
 | Caso | Che cosa ho visto |
 |---|---|
@@ -58,21 +73,33 @@ Dopo ogni spegnimento le altre quattro parti erano accese. Nell'ultimo esempio l
 
 ## Il codice rotto di proposito
 
-Sette modifiche, una alla volta, ognuna annullata. Ho rilanciato le sei prove della change, che senza modifiche passano tutte.
+Una modifica alla volta, ognuna annullata. Ho rilanciato ogni volta le sei prove della change.
 
-| Modifica | Prove che falliscono |
-|---|---|
-| Keycloak mostrato sempre come "Funziona" | Si spegne Keycloak |
-| Database "Non risponde" invece di "Non si sa" | Si spegne Accessi |
-| Accessi dice sempre che il database funziona | Si spegne il database, Il database si riaccende, Il database è ancora spento |
-| Accessi si chiude se manca il database | le stesse tre |
-| `pnpm avvia` ricrea tutti i container | Il database si riaccende |
-| Il pulsante non fa niente | Il database si riaccende, Il database è ancora spento |
-| Il pulsante mostra sempre "Funziona" | Il database è ancora spento |
+| Modifica | Quando | Prove che falliscono |
+|---|---|---|
+| Keycloak mostrato sempre come "Funziona" | rifatta | Si spegne Keycloak. Le due seguenti passano: la riaccensione funziona anche dopo un fallimento |
+| Database "Non risponde" invece di "Non si sa" | rifatta | Si spegne Accessi. Le seguenti passano |
+| `pnpm avvia` ricrea tutti i container | rifatta | Il database si riaccende |
+| Tolta la riaccensione dopo ogni prova | nuova | quattro su sei, a catena |
+| Registro dell'immagine di partenza irraggiungibile | nuova | solo Il database si riaccende. Con la riaccensione di prima fallivano tutte e sei |
+| Accessi dice sempre che il database funziona | prima verifica | Si spegne il database, Il database si riaccende, Il database è ancora spento |
+| Accessi si chiude se manca il database | prima verifica | le stesse tre |
+| Il pulsante non fa niente | prima verifica | Il database si riaccende, Il database è ancora spento |
+| Il pulsante mostra sempre "Funziona" | prima verifica | Il database è ancora spento |
 
-L'esempio "Piattaforma appena avviata" non è mai fallito per una modifica mirata. Un primo tentativo sbagliato, che non si compilava, ha fatto fallire tutte e sei le prove.
+L'esempio "Piattaforma appena avviata" non è mai fallito per una modifica mirata alla pagina o al servizio. Un tentativo sbagliato della prima verifica, che non si compilava, aveva fatto fallire tutte e sei le prove.
 
 ## Il README
+
+### Le frasi nuove
+
+- **"Il comando ha bisogno della rete anche dopo la prima volta".** Vero per chi ha l'immagine di partenza solo nella memoria di costruzione, come succede seguendo il README. Con il registro irraggiungibile `pnpm avvia` si ferma con `failed to resolve source metadata` e Accessi, che avevo spento, resta spento. Se invece l'immagine è stata scaricata a parte con `docker pull`, il comando riesce.
+- **`docker compose up --wait` senza rete.** Nella stessa situazione riaccende Accessi. Funziona anche dopo `pnpm ferma`.
+- **"Se non hai cambiato il codice".** Vero: dopo una modifica al titolo della pagina `up --wait` mostra ancora quello vecchio, `pnpm avvia` quello nuovo.
+- **Keycloak senza database.** Resta "Funziona", come scritto.
+- **Porte 8081 e 8082**, provate in una copia unita a `capitolo/2.2` (`a057988`). Con la 8081 fallisce "Porta occupata" con `listen EADDRINUSE: address already in use 127.0.0.1:8081`; 18 prove non partono. Con la 8082 fallisce "Un altro database", le altre 19 passano e l'errore è alla fine. Liberata la porta, il lancio seguente passa: 20 su 20.
+
+### Le altre parti (prima verifica)
 
 Ho provato, nell'ordine in cui sono scritti, i comandi e i risultati descritti.
 
@@ -86,28 +113,22 @@ Ho provato, nell'ordine in cui sono scritti, i comandi e i risultati descritti.
 - **Controlli e dati di chi lavora.** Con la piattaforma accesa e una tabella mia, `pnpm prova:insieme` passa: i miei container non si riavviano e la tabella resta.
 - **File nominati.** Esistono tutti; `.env` si crea con il comando indicato.
 
-Con la porta 8082 occupata il README non basta: è il problema 1.
-
 ## Problemi, in ordine di gravità
 
-1. **Da correggere. Dopo la porta 8082 occupata, "chiudi il programma e riprova" non funziona.** Le prove lasciano un container, `piattaforma-prove-altro-accessi`, e ogni lancio seguente fallisce subito sulla prima prova, "Manca il file delle password", con un messaggio che non parla della porta. Vale anche per `pnpm controlla`.
-   - **Dove:** `web/prove-insieme/accessi.spec.ts:55`. `compose('run', ...)` è fuori dal `try`, quindi il container creato e mai partito non viene tolto; nemmeno la pulizia di `web/prove-insieme/preparazione.ts` lo toglie. Il codice è della change `servizio-accessi`; il README che promette la ripresa è di questa change.
-   - **Come rifarlo:** occupa la 8082, per esempio con `node -e "require('net').createServer().listen(8082,'127.0.0.1')"`; lancia `pnpm prova:insieme` (1 fallita, 19 passate); chiudi il programma e rilancia (1 fallita, 19 non eseguite).
-   - **Come uscirne oggi:** `docker rm --force piattaforma-prove-altro-accessi`.
-   - **Perché non è critico:** nessun esempio della specifica è violato, la piattaforma e i dati non sono toccati e serve una porta occupata.
-2. **Suggerimento.** `README.md`, "Se la porta è occupata": con la 8081 il messaggio è `listen EADDRINUSE: address already in use 127.0.0.1:8081`, dentro una prova fallita. Con la 8082 le altre prove continuano e l'errore arriva alla fine. "Il comando si ferma e lo dice" è impreciso per queste due porte.
-3. **Suggerimento.** `README.md`, "Spegnere una parte per prova": con il database spento Keycloak resta "Funziona", perché la pagina gli chiede solo un indirizzo pubblico. Una frase eviterebbe di credere che tutto l'accesso funzioni ancora. L'accesso con il database spento non l'ho provato.
+1. **Suggerimento. Un errore di Docker Hub può ancora far fallire i controlli.** La prova "Il database si riaccende" lancia `pnpm avvia`, come chiede la specifica, e così fanno tre prove dell'avvio. Adesso però un errore passeggero non trascina più le prove seguenti di questa change. Se `Prodotto` fallisce con `failed to resolve source metadata`, basta rilanciarlo.
+
+**I tre problemi della prima verifica sono chiusi.** Il container lasciato dalla prova sulla porta 8082 non resta più: la correzione è nella pull request 13, già unita a `capitolo/2.2`, e questo ramo da solo non la contiene ancora. Le frasi del README su porte e Keycloak sono corrette.
 
 Un'osservazione senza richiesta: subito dopo un `pause` e `unpause` del database, `pnpm avvia` può fallire con `database-1 is unhealthy`, perché Docker ricontrolla la salute ogni 30 secondi. Mi è successo due volte. Nessun percorso del README usa `pause`.
 
 ## Regole
 
-- **File cambiati.** `README.md`, `web/prove-insieme/stato.spec.ts` e le tre caselle di `tasks.md`: quelli dichiarati. Le specifiche della change sono uguali a quelle approvate.
+- **File cambiati.** `README.md`, `web/prove-insieme/stato.spec.ts` e le tre caselle di `tasks.md`: quelli dichiarati, oltre a questo rapporto. Le specifiche della change sono uguali a quelle approvate.
 - **`.github/workflows/`, `controlli/`, `.claude/` e `CLAUDE.md`** sono identici a `main`.
-- **Procedura.** Il primo commit, `d60b5dd`, è vuoto e contiene `Apply: ready 0/3`. Seguono tre commit, uno per task, tutti con `Agente: implementatore-insieme`. L'implementatore ha dichiarato di aver caricato `openspec-apply-change`: la dichiarazione mi è stata riferita dal coordinatore.
-- **`pnpm controlla`:** riuscito, in 2 minuti. 6 elementi di OpenSpec, 8 prove di Accessi, 19 del sito, 20 sulla piattaforma. `pnpm prova:controlli`: 48 casi, come previsto.
-- **Librerie.** Nessuna vulnerabilità nota da `pnpm audit` e da `dotnet list package --vulnerable`. La change non aggiunge librerie.
-- **GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso per un solo motivo: mancava questo rapporto.
+- **Procedura.** Il primo commit, `d60b5dd`, è vuoto e contiene `Apply: ready 0/3`. Seguono tre commit, uno per task. Per la correzione: `36f9a97` riapre i task 1.1 e 2.1, `bca9216` è vuoto con `Apply: ready 1/3`, poi un commit per ogni task richiuso. Tutti hanno `Agente: implementatore-insieme`. L'implementatore ha dichiarato di aver caricato `openspec-apply-change` tutte e due le volte: la dichiarazione mi è stata riferita dal coordinatore.
+- **`pnpm controlla`:** riuscito sul commit nuovo, in 2 minuti e mezzo. 6 elementi di OpenSpec, 8 prove di Accessi, 19 del sito, 20 sulla piattaforma. `pnpm prova:controlli`: 48 casi, come previsto (prima verifica).
+- **Librerie.** Nessuna vulnerabilità nota da `pnpm audit` e da `dotnet list package --vulnerable`. La change non aggiunge librerie (prima verifica).
+- **GitHub.** Sul commit verificato `Prodotto` è verde. `Procedura` è rosso in attesa di questo aggiornamento. Sul commit del primo rapporto `Prodotto` era fallito per un errore 502 di Docker Hub: da lì nasce la correzione della riaccensione.
 
 ## Che cosa l'autore può provare in cinque minuti
 
