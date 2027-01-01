@@ -1,3 +1,4 @@
+import PaginaFederazioni from './PaginaFederazioni.tsx'
 import PaginaIniziale from './PaginaIniziale.tsx'
 import PaginaNonTrovata from './PaginaNonTrovata.tsx'
 import PaginaStato from './PaginaStato.tsx'
@@ -9,6 +10,9 @@ function App() {
   }
   if (window.location.pathname === '/stato') {
     return <PaginaStato />
+  }
+  if (window.location.pathname === '/federazioni') {
+    return <PaginaFederazioni />
   }
   return <PaginaNonTrovata />
 }
