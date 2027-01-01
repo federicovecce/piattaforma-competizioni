@@ -28,3 +28,8 @@ label {
   display: block;
   margin-top: 1rem;
 }
+
+/* Un rosso scuro, che si legge bene sullo sfondo bianco. */
+.errore {
+  color: #b00020;
+}

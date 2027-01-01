@@ -39,6 +39,11 @@ async function crea(page: Page, { nome, indirizzo }: { nome: string; indirizzo: 
   await page.getByRole('button', { name: 'Crea federazione' }).click()
 }
 
+// Un campo con tutto ciò che gli sta accanto: etichetta, aiuto e messaggio di errore.
+function campo(page: Page, etichetta: string) {
+  return page.locator('form > div').filter({ has: page.getByLabel(etichetta) })
+}
+
 // Ciò che la pagina manda quando crea "Federazione Nuoto".
 const nuoto = contratto['creata'].richiesta
 
@@ -182,4 +187,49 @@ test('Pulsante premuto due volte', async ({ page }) => {
   // Finito il salvataggio, il pulsante funziona di nuovo.
   await crea(page, nuoto)
   await expect.poll(() => creazioni).toBe(2)
+})
+
+test('Campi vuoti', async ({ page }) => {
+  await fingi(page, { creazione: esempio('campi-mancanti') })
+  await page.goto('/federazioni')
+  await expect(page.locator('.errore')).toHaveCount(0)
+
+  const creazione = page.waitForRequest((richiesta) => richiesta.method() === 'POST')
+  await page.getByRole('button', { name: 'Crea federazione' }).click()
+
+  // Anche i campi vuoti li controlla il servizio: la pagina li manda come sono.
+  expect((await creazione).postDataJSON()).toEqual(contratto['campi-mancanti'].richiesta)
+  await expect(campo(page, 'Nome').getByText('Scrivi il nome della federazione.', { exact: true })).toBeVisible()
+  await expect(campo(page, 'Indirizzo web').getByText("Scrivi l'indirizzo web.", { exact: true })).toBeVisible()
+  await expect(page.locator('.errore')).toHaveCount(2)
+  await expect(page.getByLabel('Nome')).toBeFocused()
+})
+
+test('Indirizzo già usato', async ({ page }) => {
+  await fingi(page, { creazione: esempio('indirizzo-usato') })
+  await page.goto('/federazioni')
+
+  const { nome, indirizzo } = contratto['indirizzo-usato'].richiesta
+  await crea(page, { nome, indirizzo })
+
+  const messaggio = "Questo indirizzo è già usato da un'altra federazione."
+  await expect(campo(page, 'Indirizzo web').getByText(messaggio, { exact: true })).toBeVisible()
+  await expect(page.locator('.errore')).toHaveCount(1)
+  await expect(page.getByLabel('Nome')).toHaveValue(nome)
+  await expect(page.getByLabel('Indirizzo web')).toHaveValue(indirizzo)
+  // Il nome va bene: il primo campo da correggere è l'indirizzo.
+  await expect(page.getByLabel('Indirizzo web')).toBeFocused()
+})
+
+test('Errore corretto', async ({ page }) => {
+  await fingi(page, { creazione: esempio('campi-mancanti') })
+  await page.goto('/federazioni')
+  await page.getByRole('button', { name: 'Crea federazione' }).click()
+  await expect(page.locator('.errore')).toHaveCount(2)
+
+  await fingi(page, {})
+  await crea(page, nuoto)
+
+  await expect(page.getByText('Federazione creata: Federazione Nuoto.', { exact: true })).toBeVisible()
+  await expect(page.locator('.errore')).toHaveCount(0)
 })

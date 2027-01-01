@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import { creaFederazione, leggiFederazioni, type Federazione } from './federazioni.ts'
+import { creaFederazione, leggiFederazioni, type Errori, type Federazione } from './federazioni.ts'
 
 function PaginaFederazioni() {
   const [elenco, setElenco] = useState<Federazione[] | 'in attesa' | 'non disponibile'>('in attesa')
   const [nome, setNome] = useState('')
   const [indirizzo, setIndirizzo] = useState('')
+  const [errori, setErrori] = useState<Errori>({})
   const [inCorso, setInCorso] = useState(false)
   const [risultato, setRisultato] = useState('')
   const ultimaLettura = useRef(0)
+  const campoNome = useRef<HTMLInputElement>(null)
+  const campoIndirizzo = useRef<HTMLInputElement>(null)
 
   // Se due letture sono in corso insieme vale l'ultima partita: una risposta vecchia,
   // arrivata tardi, farebbe sparire la federazione appena creata.
@@ -22,12 +25,20 @@ function PaginaFederazioni() {
     aggiornaElenco()
   }, [])
 
+  // Quando arrivano degli errori porta la persona sul primo campo da correggere.
+  // Succede dopo che React li ha mostrati, così il messaggio è già accanto al campo.
+  useEffect(() => {
+    if (errori.nome) campoNome.current?.focus()
+    else if (errori.indirizzo) campoIndirizzo.current?.focus()
+  }, [errori])
+
   async function crea(evento: SubmitEvent) {
     // Senza questa riga il browser ricaricherebbe la pagina.
     evento.preventDefault()
     if (inCorso) return
     setInCorso(true)
     setRisultato('')
+    setErrori({})
 
     const esito = await creaFederazione(nome, indirizzo)
     setInCorso(false)
@@ -38,6 +49,7 @@ function PaginaFederazioni() {
       // L'ordine lo decide il servizio: si rilegge l'elenco invece di aggiungere una riga.
       aggiornaElenco()
     }
+    if (esito.tipo === 'rifiutata') setErrori(esito.errori)
   }
 
   return (
@@ -46,16 +58,28 @@ function PaginaFederazioni() {
       <Elenco elenco={elenco} />
       {/* "noValidate": il browser non aggiunge messaggi suoi, i campi li controlla il servizio. */}
       <form noValidate onSubmit={crea}>
-        <label htmlFor="nome">Nome</label>
-        <input id="nome" value={nome} onChange={(evento) => setNome(evento.target.value)} />
+        <div>
+          <label htmlFor="nome">Nome</label>
+          <input
+            id="nome"
+            ref={campoNome}
+            value={nome}
+            onChange={(evento) => setNome(evento.target.value)}
+          />
+          {errori.nome && <p className="errore">{errori.nome}</p>}
+        </div>
 
-        <label htmlFor="indirizzo">Indirizzo web</label>
-        <input
-          id="indirizzo"
-          value={indirizzo}
-          onChange={(evento) => setIndirizzo(evento.target.value)}
-        />
-        <p>Un nome breve, per esempio: nuoto</p>
+        <div>
+          <label htmlFor="indirizzo">Indirizzo web</label>
+          <input
+            id="indirizzo"
+            ref={campoIndirizzo}
+            value={indirizzo}
+            onChange={(evento) => setIndirizzo(evento.target.value)}
+          />
+          <p>Un nome breve, per esempio: nuoto</p>
+          {errori.indirizzo && <p className="errore">{errori.indirizzo}</p>}
+        </div>
 
         {/* Come in PaginaStato: "aria-disabled" non blocca il pulsante, lo fa crea. */}
         <button type="submit" aria-disabled={inCorso}>

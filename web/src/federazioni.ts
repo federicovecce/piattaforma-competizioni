@@ -2,8 +2,14 @@
 
 export type Federazione = { id: number; nome: string; indirizzo: string }
 
+// Il messaggio di ogni campo da correggere. Un campo giusto non c'è.
+export type Errori = { nome?: string; indirizzo?: string }
+
 // Come può finire una creazione.
-export type Esito = { tipo: 'creata'; federazione: Federazione } | { tipo: 'non si sa' }
+export type Esito =
+  | { tipo: 'creata'; federazione: Federazione }
+  | { tipo: 'rifiutata'; errori: Errori }
+  | { tipo: 'non si sa' }
 
 const FEDERAZIONI = '/api/accessi/federazioni'
 const ATTESA_MASSIMA = 5000 // millisecondi
@@ -32,6 +38,11 @@ export async function leggiFederazioni(): Promise<Federazione[] | 'non disponibi
   return 'non disponibile'
 }
 
+// Per ogni campo il servizio manda un elenco di messaggi.
+function leggiErrori(errors: any): Errori {
+  return { nome: errors.nome?.join(' '), indirizzo: errors.indirizzo?.join(' ') }
+}
+
 // Manda i campi come sono stati scritti: le regole stanno solo nel servizio.
 export async function creaFederazione(nome: string, indirizzo: string): Promise<Esito> {
   try {
@@ -44,6 +55,9 @@ export async function creaFederazione(nome: string, indirizzo: string): Promise<
     const corpo = await risposta.json()
     if (risposta.status === 201 && eUnaFederazione(corpo)) {
       return { tipo: 'creata', federazione: corpo }
+    }
+    if ([400, 409].includes(risposta.status) && corpo.errors) {
+      return { tipo: 'rifiutata', errori: leggiErrori(corpo.errors) }
     }
   } catch {
     // Come sopra: vale la riga in fondo.
