@@ -7,4 +7,4 @@
 
 ## 2. Il README
 
-- [ ] 2.1 Aggiorna `README.md`: "Dove siamo", pagina `/federazioni`, `contratti/`, migrazioni e che cosa fare se una non riesce, container `accessi-migrazioni` che si chiude da solo, avviso che per ora chiunque apra il sito può creare una federazione. Verifica: i comandi scritti funzionano in un clone pulito e ogni file nominato esiste
+- [x] 2.1 Aggiorna `README.md`: "Dove siamo", pagina `/federazioni`, `contratti/`, migrazioni e che cosa fare se una non riesce, container `accessi-migrazioni` che si chiude da solo, avviso che per ora chiunque apra il sito può creare una federazione. Verifica: i comandi scritti funzionano in un clone pulito e ogni file nominato esiste
