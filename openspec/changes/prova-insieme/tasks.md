@@ -7,4 +7,4 @@
 
 ## 2. Il README
 
-- [x] 2.1 Aggiorna `README.md`: "Dove siamo", .NET 10 fra ciò che serve, servizio Accessi, pagina `/stato`, memoria misurata, come spegnere e riaccendere una parte, tabella delle cartelle. Verifica: i comandi scritti funzionano in un clone pulito e ogni file nominato esiste
+- [ ] 2.1 Aggiorna `README.md`: "Dove siamo", .NET 10 fra ciò che serve, servizio Accessi, pagina `/stato`, memoria misurata, come spegnere e riaccendere una parte, tabella delle cartelle. Verifica: i comandi scritti funzionano in un clone pulito e ogni file nominato esiste
