@@ -38,6 +38,7 @@ app.MapGet("/api/accessi/stato", async () =>
 });
 
 app.MapGet("/api/accessi/federazioni", () => Federazioni.Elenco(database));
+app.MapPost("/api/accessi/federazioni", (NuovaFederazione nuova) => Federazioni.Crea(nuova));
 
 app.Run();
 return 0;
