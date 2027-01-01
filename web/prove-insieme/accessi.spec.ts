@@ -52,8 +52,9 @@ test('Un altro database', async ({ request }) => {
 
   // Un secondo container del servizio, sulla porta 8082, con la stessa immagine e un'altra configurazione.
   const configurazione = `ConnectionStrings__Accessi=${altroCollegamento}`
-  compose('run', '--detach', '--name', nome, '--publish', '127.0.0.1:8082:8080', '--env', configurazione, 'accessi')
   try {
+    // Se la porta è occupata Docker lascia un container spento: anche quello va tolto.
+    compose('run', '--detach', '--name', nome, '--publish', '127.0.0.1:8082:8080', '--env', configurazione, 'accessi')
     await expect(async () => {
       const risposta = await request.get(`http://localhost:8082${stato}`)
       expect(await risposta.text()).toBe(tuttoFunziona)
