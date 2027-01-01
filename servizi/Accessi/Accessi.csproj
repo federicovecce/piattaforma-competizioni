@@ -13,4 +13,9 @@
     <PackageReference Include="Npgsql" Version="10.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Le migrazioni vanno accanto al programma, che le legge quando riceve il comando "migra". -->
+    <None Update="Migrazioni/*.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
