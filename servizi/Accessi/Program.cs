@@ -37,6 +37,8 @@ app.MapGet("/api/accessi/stato", async () =>
     }
 });
 
+app.MapGet("/api/accessi/federazioni", () => Federazioni.Elenco(database));
+
 app.Run();
 return 0;
 

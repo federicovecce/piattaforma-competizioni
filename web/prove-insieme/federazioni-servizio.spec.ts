@@ -1,18 +1,24 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { avvia, cancellaTutto, compose, provaAdAvviare, provaSql, sql } from './comandi.ts'
 
 // Gli esempi della specifica "federazioni" che hanno bisogno di un database vero, con lo stesso nome.
 // Gli altri sono in servizi/Accessi.Prove/Federazioni.cs.
 
+// Le richieste e le risposte attese si leggono dal contratto, non si riscrivono qui.
+const file = new URL('../../contratti/federazioni.json', import.meta.url)
+const contratto = JSON.parse(readFileSync(file, 'utf8'))
+const federazioni = '/api/accessi/federazioni'
+
 // Ogni prova comincia senza federazioni, e la prima creata ha di nuovo il numero 1.
 test.beforeEach(() => void sql('accessi', 'truncate accessi.federazioni restart identity'))
 
-test('Primo avvio', () => {
+test('Primo avvio', async ({ request }) => {
   cancellaTutto()
 
   avvia()
 
-  expect(sql('accessi', 'select count(*) from accessi.federazioni')).toBe('0')
+  expect((await request.get(federazioni)).status()).toBe(200)
 })
 
 test('Migrazione che non riesce', () => {
@@ -44,4 +50,28 @@ test("Migrazione che non riesce: l'avvio si ferma", () => {
   expect(riuscito).toBe(false)
   expect(testo).toContain('exit 1')
   expect(accese).not.toContain('accessi')
+})
+
+test('Nessuna federazione', async ({ request }) => {
+  const { codice, risposta } = contratto['elenco-vuoto']
+
+  const ricevuta = await request.get(federazioni)
+
+  expect(ricevuta.status()).toBe(codice)
+  expect(await ricevuta.json()).toEqual(risposta)
+})
+
+test('Elenco in ordine', async ({ request }) => {
+  const { codice, risposta } = contratto['elenco']
+  // "Nuoto" si salva per prima, ma nell'elenco viene dopo.
+  sql(
+    'accessi',
+    `insert into accessi.federazioni (nome, indirizzo)
+     values ('Federazione Nuoto', 'nuoto'), ('Federazione Atletica', 'atletica')`,
+  )
+
+  const ricevuta = await request.get(federazioni)
+
+  expect(ricevuta.status()).toBe(codice)
+  expect(await ricevuta.json()).toEqual(risposta)
 })
