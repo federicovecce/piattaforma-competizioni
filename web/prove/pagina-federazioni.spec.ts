@@ -39,6 +39,18 @@ async function crea(page: Page, { nome, indirizzo }: { nome: string; indirizzo: 
   await page.getByRole('button', { name: 'Crea federazione' }).click()
 }
 
+// Ferma le creazioni finché la prova non chiama la funzione restituita.
+// Così il salvataggio resta in corso.
+async function trattieniCreazione(page: Page) {
+  let rispondi = () => {}
+  const via = new Promise<void>((pronto) => (rispondi = pronto))
+  await page.route(FEDERAZIONI, async (richiesta) => {
+    if (richiesta.request().method() === 'POST') await via
+    await richiesta.fallback()
+  })
+  return rispondi
+}
+
 // Un campo con tutto ciò che gli sta accanto: etichetta, aiuto e messaggio di errore.
 function campo(page: Page, etichetta: string) {
   return page.locator('form > div').filter({ has: page.getByLabel(etichetta) })
@@ -161,13 +173,7 @@ test('Pulsante premuto due volte', async ({ page }) => {
     if (richiesta.method() === 'POST') creazioni++
   })
   await fingi(page, {})
-  // La creazione aspetta il via della prova, così il salvataggio resta in corso.
-  let rispondi = () => {}
-  const via = new Promise<void>((pronto) => (rispondi = pronto))
-  await page.route(FEDERAZIONI, async (richiesta) => {
-    if (richiesta.request().method() === 'POST') await via
-    await richiesta.fallback()
-  })
+  const rispondi = await trattieniCreazione(page)
   await page.goto('/federazioni')
   const pulsante = page.getByRole('button', { name: 'Crea federazione' })
   await expect(pulsante).toHaveAttribute('aria-disabled', 'false')
@@ -283,4 +289,98 @@ test('Salvataggio senza risposta', async ({ page }) => {
   await expect(page.getByText(frase, { exact: true })).toBeVisible({ timeout: 2000 })
   await expect(page.getByLabel('Nome')).toHaveValue(nuoto.nome)
   await expect(page.getByLabel('Indirizzo web')).toHaveValue(nuoto.indirizzo)
+})
+
+test('Schermo piccolo', async ({ browser }) => {
+  // "isMobile" imita un telefono, che può rimpicciolire la pagina.
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, isMobile: true })
+  const lunga = { id: 1, nome: 'F'.repeat(100), indirizzo: 'f'.repeat(30) }
+  // "campi-sbagliati" ha i messaggi più lunghi del contratto.
+  await fingi(page, { elenco: { json: [lunga] }, creazione: esempio('campi-sbagliati') })
+  await page.goto('/federazioni')
+  await crea(page, contratto['campi-sbagliati'].richiesta)
+  await expect(page.locator('.errore')).toHaveCount(2)
+  await siLeggeTutto(page)
+
+  // Il nome lungo compare anche nel risultato del salvataggio.
+  await fingi(page, { creazione: { status: 201, json: lunga } })
+  await page.getByRole('button', { name: 'Crea federazione' }).click()
+  await expect(page.getByText(`Federazione creata: ${lunga.nome}.`, { exact: true })).toBeVisible()
+  await siLeggeTutto(page)
+})
+
+// Ogni elemento si vede intero scorrendo solo verso il basso.
+async function siLeggeTutto(page: Page) {
+  const larghezza = await page.locator('html').evaluate((e) => e.clientWidth)
+  expect(larghezza, 'la pagina è larga quanto lo schermo').toBe(360)
+
+  // Se il contenuto è più largo del suo spazio, la pagina scorre di lato o il testo è tagliato.
+  for (const elemento of await page.locator('html, h1, li, label, p, button').all()) {
+    const avanza = await elemento.evaluate((e) => e.scrollWidth - e.clientWidth)
+    // "label" e "p" occupano tutta la riga: se avanzano, sporgono dallo schermo.
+    expect(avanza, `"${await elemento.innerText()}" è più largo del suo spazio`).toBe(0)
+  }
+  // "ratio: 1" chiede che l'elemento sia tutto dentro lo schermo, non solo in parte.
+  for (const elemento of await page.locator('h1, li, label, input, form p, button').all()) {
+    await elemento.scrollIntoViewIfNeeded()
+    await expect(elemento).toBeInViewport({ ratio: 1 })
+  }
+}
+
+test('Tastiera', async ({ page }) => {
+  await fingi(page, { elenco: esempio('elenco-vuoto') })
+  await page.goto('/federazioni')
+  await expect(page.getByText(NESSUNA, { exact: true })).toBeVisible()
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Nome')).toBeFocused()
+  await page.keyboard.type(nuoto.nome)
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Indirizzo web')).toBeFocused()
+  await page.keyboard.type(nuoto.indirizzo)
+  const creazione = page.waitForRequest((richiesta) => richiesta.method() === 'POST')
+  await page.keyboard.press('Enter')
+
+  expect((await creazione).postDataJSON()).toEqual(nuoto)
+  await expect(page.getByText('Federazione creata: Federazione Nuoto.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+  // Anche il pulsante si raggiunge con Tab.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Crea federazione' })).toBeFocused()
+})
+
+test('Lettore di schermo', async ({ page }) => {
+  // Il browser non ha un lettore di schermo: si controlla ciò che gli serve per leggere la pagina.
+  await fingi(page, { creazione: esempio('campi-mancanti') })
+  await page.goto('/federazioni')
+  const nome = page.getByLabel('Nome')
+  const indirizzo = page.getByLabel('Indirizzo web')
+  const risultato = page.getByRole('status')
+  const aiuto = 'Un nome breve, per esempio: nuoto'
+  await expect(nome).toHaveAttribute('aria-invalid', 'false')
+  await expect(nome).toHaveAccessibleDescription('')
+  await expect(indirizzo).toHaveAttribute('aria-invalid', 'false')
+  await expect(indirizzo).toHaveAccessibleDescription(aiuto)
+  await expect(risultato).toHaveText('')
+  const primaDelSalvataggio = await risultato.elementHandle()
+
+  await page.getByRole('button', { name: 'Crea federazione' }).click()
+  await expect(nome).toHaveAttribute('aria-invalid', 'true')
+  await expect(nome).toHaveAccessibleDescription('Scrivi il nome della federazione.')
+  await expect(indirizzo).toHaveAttribute('aria-invalid', 'true')
+  await expect(indirizzo).toHaveAccessibleDescription(`${aiuto} Scrivi l'indirizzo web.`)
+  await expect(risultato).toHaveText('Controlla i campi indicati.')
+
+  await fingi(page, {})
+  const rispondi = await trattieniCreazione(page)
+  await crea(page, nuoto)
+  // Durante il salvataggio si svuota: così anche una frase uguale alla precedente è un cambio.
+  await expect(risultato).toHaveText('')
+  rispondi()
+  await expect(risultato).toHaveText('Federazione creata: Federazione Nuoto.')
+  await expect(nome).toHaveAttribute('aria-invalid', 'false')
+  await expect(indirizzo).toHaveAttribute('aria-invalid', 'false')
+
+  // L'annuncio c'è solo se cambia il testo di un elemento già presente. Uno nuovo può restare muto.
+  expect(await risultato.evaluate((e, prima) => e === prima, primaDelSalvataggio)).toBe(true)
 })

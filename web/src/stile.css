@@ -10,6 +10,8 @@ main {
   max-width: 40rem;
   margin: 0 auto;
   padding: 2rem 1rem;
+  /* Una parola lunghissima va a capo, invece di allargare la pagina. */
+  overflow-wrap: anywhere;
 }
 
 h1 {
@@ -27,6 +29,12 @@ button {
 label {
   display: block;
   margin-top: 1rem;
+}
+
+/* Il campo occupa tutta la riga. "border-box" conta nella larghezza anche bordo e spazio interno. */
+input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Un rosso scuro, che si legge bene sullo sfondo bianco. */

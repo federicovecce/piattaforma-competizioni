@@ -66,6 +66,8 @@ function PaginaFederazioni() {
       <Elenco elenco={elenco} />
       {/* "noValidate": il browser non aggiunge messaggi suoi, i campi li controlla il servizio. */}
       <form noValidate onSubmit={crea}>
+        {/* "aria-invalid" dice al lettore di schermo che il campo è da correggere.
+            "aria-describedby" gli dice quali testi leggere insieme al campo, se ci sono. */}
         <div>
           <label htmlFor="nome">Nome</label>
           <input
@@ -73,8 +75,14 @@ function PaginaFederazioni() {
             ref={campoNome}
             value={nome}
             onChange={(evento) => setNome(evento.target.value)}
+            aria-invalid={Boolean(errori.nome)}
+            aria-describedby="errore-nome"
           />
-          {errori.nome && <p className="errore">{errori.nome}</p>}
+          {errori.nome && (
+            <p id="errore-nome" className="errore">
+              {errori.nome}
+            </p>
+          )}
         </div>
 
         <div>
@@ -84,9 +92,15 @@ function PaginaFederazioni() {
             ref={campoIndirizzo}
             value={indirizzo}
             onChange={(evento) => setIndirizzo(evento.target.value)}
+            aria-invalid={Boolean(errori.indirizzo)}
+            aria-describedby="aiuto-indirizzo errore-indirizzo"
           />
-          <p>Un nome breve, per esempio: nuoto</p>
-          {errori.indirizzo && <p className="errore">{errori.indirizzo}</p>}
+          <p id="aiuto-indirizzo">Un nome breve, per esempio: nuoto</p>
+          {errori.indirizzo && (
+            <p id="errore-indirizzo" className="errore">
+              {errori.indirizzo}
+            </p>
+          )}
         </div>
 
         {/* Come in PaginaStato: "aria-disabled" non blocca il pulsante, lo fa crea. */}
@@ -94,7 +108,9 @@ function PaginaFederazioni() {
           Crea federazione
         </button>
       </form>
-      <p>{risultato}</p>
+      {/* "status": il lettore di schermo annuncia il testo che compare qui dentro.
+          L'elemento c'è sempre, anche vuoto: uno appena aggiunto potrebbe restare muto. */}
+      <p role="status">{risultato}</p>
     </main>
   )
 }
