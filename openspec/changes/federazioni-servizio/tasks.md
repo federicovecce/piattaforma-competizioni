@@ -8,7 +8,7 @@
 
 - [x] 2.1 Rispondi a `GET /api/accessi/federazioni`. Verifica: passano "Elenco in ordine", con righe inserite dalla prova, "Nessuna federazione" e "Primo avvio" con l'elenco
 - [x] 2.2 Controlla i campi di `POST /api/accessi/federazioni`. Verifica: passano in xUnit "Campi mancanti", "Solo spazi", "Campi sbagliati" e "Indirizzo scritto male"
-- [ ] 2.3 Salva la federazione. Verifica: passano "Federazione creata", "Spazi e maiuscole", "Valori al limite" e "Avvio ripetuto"
+- [x] 2.3 Salva la federazione. Verifica: passano "Federazione creata", "Spazi e maiuscole", "Valori al limite" e "Avvio ripetuto"
 - [ ] 2.4 Rifiuta un indirizzo già usato. Verifica: passano "Indirizzo già usato", "Nello stesso momento" e "Creazione rifiutata"
 
 ## 3. I guasti

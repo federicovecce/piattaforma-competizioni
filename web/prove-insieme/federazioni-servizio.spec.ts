@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
-import { avvia, cancellaTutto, compose, provaAdAvviare, provaSql, sql } from './comandi.ts'
+import { expect, test, type APIRequestContext } from '@playwright/test'
+import { avvia, cancellaTutto, compose, ferma, provaAdAvviare, provaSql, sql } from './comandi.ts'
 
 // Gli esempi della specifica "federazioni" che hanno bisogno di un database vero, con lo stesso nome.
 // Gli altri sono in servizi/Accessi.Prove/Federazioni.cs.
@@ -9,6 +9,10 @@ import { avvia, cancellaTutto, compose, provaAdAvviare, provaSql, sql } from './
 const file = new URL('../../contratti/federazioni.json', import.meta.url)
 const contratto = JSON.parse(readFileSync(file, 'utf8'))
 const federazioni = '/api/accessi/federazioni'
+
+const crea = (request: APIRequestContext, data: { nome: string; indirizzo: string }) =>
+  request.post(federazioni, { data })
+const leggiElenco = async (request: APIRequestContext) => (await request.get(federazioni)).json()
 
 // Ogni prova comincia senza federazioni, e la prima creata ha di nuovo il numero 1.
 test.beforeEach(() => void sql('accessi', 'truncate accessi.federazioni restart identity'))
@@ -74,4 +78,47 @@ test('Elenco in ordine', async ({ request }) => {
 
   expect(ricevuta.status()).toBe(codice)
   expect(await ricevuta.json()).toEqual(risposta)
+})
+
+test('Federazione creata', async ({ request }) => {
+  const { richiesta, codice, risposta } = contratto['creata']
+
+  const ricevuta = await crea(request, richiesta)
+
+  expect(ricevuta.status()).toBe(codice)
+  expect(await ricevuta.json()).toEqual(risposta)
+  expect(await leggiElenco(request)).toEqual([risposta])
+})
+
+test('Spazi e maiuscole', async ({ request }) => {
+  await crea(request, { nome: ' Federazione Nuoto ', indirizzo: ' Nuoto ' })
+
+  expect(await leggiElenco(request)).toEqual([{ id: 1, nome: 'Federazione Nuoto', indirizzo: 'nuoto' }])
+})
+
+test('Valori al limite', async ({ request }) => {
+  const nome = 'N'.repeat(100)
+  const corto = 'abc'
+  const lungo = 'abcdefghijklmnopqrstuvwxyz-123'
+  expect(lungo).toHaveLength(30)
+
+  for (const indirizzo of [corto, lungo]) {
+    expect((await crea(request, { nome, indirizzo })).status()).toBe(201)
+  }
+
+  // Hanno anche lo stesso nome: due federazioni possono averlo.
+  expect(await leggiElenco(request)).toEqual([
+    { id: 1, nome, indirizzo: corto },
+    { id: 2, nome, indirizzo: lungo },
+  ])
+})
+
+test('Avvio ripetuto', async ({ request }) => {
+  const { richiesta, risposta } = contratto['creata']
+  await crea(request, richiesta)
+
+  ferma()
+  avvia()
+
+  expect(await leggiElenco(request)).toEqual([risposta])
 })

@@ -17,7 +17,7 @@ static class Federazioni
         return Results.Ok(elenco);
     }
 
-    public static IResult Crea(NuovaFederazione nuova)
+    public static async Task<IResult> Crea(NuovaFederazione nuova, NpgsqlDataSource database)
     {
         var nome = (nuova.Nome ?? "").Trim();
         var indirizzo = (nuova.Indirizzo ?? "").Trim().ToLowerInvariant();
@@ -32,7 +32,13 @@ static class Federazioni
             errori["indirizzo"] = ["Usa da 3 a 30 caratteri: lettere senza accenti, numeri e trattini. Comincia con una lettera e non finire con un trattino."];
         if (errori.Count > 0) return CampiSbagliati(StatusCodes.Status400BadRequest, errori);
 
-        return Results.StatusCode(StatusCodes.Status501NotImplemented);
+        // I valori viaggiano separati dal comando, al posto di $1 e $2: nessuno può scriverci dentro altro SQL.
+        await using var richiesta = database.CreateCommand("insert into federazioni (nome, indirizzo) values ($1, $2) returning id");
+        richiesta.Parameters.AddWithValue(nome);
+        richiesta.Parameters.AddWithValue(indirizzo);
+        // Il database risponde con il numero che ha assegnato.
+        var id = (long)(await richiesta.ExecuteScalarAsync())!;
+        return Results.Json(new Federazione(id, nome, indirizzo), statusCode: StatusCodes.Status201Created);
     }
 
     static IResult CampiSbagliati(int codice, Dictionary<string, string[]> errori) =>
