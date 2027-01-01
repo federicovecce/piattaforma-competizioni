@@ -1,10 +1,25 @@
-Commit verificato: 9af86bf07fd2a4dc143e995ea2fa7ed9387288fc
+Commit verificato: c300f70bed3488a5e15ce17d9e693e7a3e2e6819
 Problemi critici: 0
 Controlli non eseguiti: 0
 
 # Verifica di `servizio-accessi`
 
-Verificatore: `verificatore-accessi`, che non ha scritto né la change né il codice. Prove fatte il 31/12/2026 in un clone separato del ramo, su Linux, con .NET SDK 10.0.116.
+Verificatore: `verificatore-accessi`, che non ha scritto né la change né il codice. Prove fatte il 31/12/2026 e l'1/1/2027 in un clone separato del ramo, su Linux, con .NET SDK 10.0.116.
+
+## Terza verifica
+
+Dal commit `9af86bf`, controllato nella seconda verifica, è cambiata solo la prova "Un altro database", in `web/prove-insieme/accessi.spec.ts`. Il difetto era nella prova, non nel servizio: con la porta 8082 occupata lasciava un container spento, che bloccava i lanci seguenti. Ho rifatto il caso con la prova vecchia e con quella nuova.
+
+| Prova | Porta 8082 occupata | Lancio seguente, porta libera |
+|---|---|---|
+| Vecchia | fallisce solo "Un altro database". Resta il container `piattaforma-prove-altro-accessi` | fallisce la prima prova, le altre 13 non partono |
+| Nuova | fallisce solo "Un altro database", con "failed to bind host port 127.0.0.1:8082/tcp: address already in use". Nessun container, rete o volume rimasto | 14 prove passate, dentro `pnpm controlla` |
+
+La prova nuova riconosce ancora il guasto che deve trovare: con il nome del database fisso nel codice fallisce, e non lascia container.
+
+**Rifatto:** la prova cambiata, tutte le prove dell'insieme, `pnpm controlla` intero, il controllo delle librerie, le regole sui commit.
+
+**Non rifatto**, perché servizio, specifica, `compose.yaml` e percorsi sono identici a `9af86bf`: gli esempi a mano, i casi storti e gli altri guasti. Le sezioni più avanti riportano ciò che ho visto nelle prime due verifiche.
 
 ## Seconda verifica
 
@@ -23,7 +38,7 @@ Ho rifatto tutti gli esempi, `pnpm controlla` intero, il controllo delle libreri
 | Correttezza | 3 requisiti su 3 realizzati, 7 esempi su 7 con una prova |
 | Coerenza | decisioni del design rispettate |
 
-Nessun problema critico, nessun avviso, 3 suggerimenti.
+Nessun problema critico, nessun avviso, 3 suggerimenti, gli stessi della seconda verifica.
 
 **Non applicabile:** l'isolamento fra federazioni. Non ci sono ancora tabelle del prodotto.
 
@@ -79,6 +94,7 @@ Ho rotto il codice nella mia copia, un guasto alla volta tranne dove indicato, p
 | Nessuna riga nel registro | Guasto senza dettagli |
 | Nessuna attesa massima | Database spento: accetta la connessione ma non risponde |
 | Guasto mai dimenticato e nome del database fisso, insieme | Il database torna, Un altro database |
+| Nome del database fisso, da solo (terza verifica) | Un altro database |
 | Variabile non usata (prima verifica) | la costruzione, con CS0219 |
 | Codice 503 a database spento (prima verifica) | Database spento, in entrambe le forme |
 | `funziona` anche a database spento (prima verifica) | Database spento, Il database torna |
@@ -89,9 +105,9 @@ Ho rotto il codice nella mia copia, un guasto alla volta tranne dove indicato, p
 - `pnpm controlla` intero: passa. 8 prove del servizio, 19 del sito, 14 della piattaforma. Su GitHub `Prodotto` è verde sul commit verificato.
 - `Procedura` era rosso prima di questo rapporto. Il suo programma, lanciato qui, dava un solo motivo: la verifica riguardava il codice precedente.
 - La seconda riga `Specifiche approvate:` indica `3efe52e`, che contiene la correzione alla specifica, e precede il nuovo codice.
-- Il commit vuoto `Apply: ready 2/3` precede la correzione. Tutti i commit con codice della change sono firmati `implementatore-accessi`.
-- Le due unioni nel ramo non contengono modifiche a mano: rifacendole si ottiene lo stesso risultato.
-- L'implementatore dichiara di aver caricato `openspec-apply-change` con lo strumento Skill prima di toccare il codice, sia la prima volta sia per la correzione. Me lo ha riferito il coordinatore: non posso dimostrare che sia vero.
+- Un commit vuoto `Apply: ready 2/3` precede ognuna delle due correzioni. Tutti i commit con codice della change sono firmati `implementatore-accessi`.
+- Le unioni nel ramo non contengono modifiche a mano: rifacendole si ottiene lo stesso risultato.
+- L'implementatore dichiara di aver caricato `openspec-apply-change` con lo strumento Skill prima di toccare il codice, sia la prima volta sia per le due correzioni. Me lo ha riferito il coordinatore: non posso dimostrare che sia vero.
 - `.github/workflows/`, `controlli/`, `.claude/` e `CLAUDE.md` sono uguali a `main`.
 - I file cambiati sono quelli dichiarati nella proposta. Nessun codice che i requisiti non chiedono.
 - Vulnerabilità: nessuna nota nelle librerie .NET, comprese quelle indirette, né in quelle di pnpm. Le immagini Docker non sono state analizzate, per decisione dell'autore del 31/12/2026.
