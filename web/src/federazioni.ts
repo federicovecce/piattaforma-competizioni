@@ -1,6 +1,9 @@
-// Chiede ad Accessi le federazioni della piattaforma.
+// Chiede ad Accessi le federazioni della piattaforma e gli chiede di crearne una.
 
 export type Federazione = { id: number; nome: string; indirizzo: string }
+
+// Come può finire una creazione.
+export type Esito = { tipo: 'creata'; federazione: Federazione } | { tipo: 'non si sa' }
 
 const FEDERAZIONI = '/api/accessi/federazioni'
 const ATTESA_MASSIMA = 5000 // millisecondi
@@ -27,4 +30,24 @@ export async function leggiFederazioni(): Promise<Federazione[] | 'non disponibi
     // Nessuna risposta in tempo, oppure non è JSON: vale la riga in fondo.
   }
   return 'non disponibile'
+}
+
+// Manda i campi come sono stati scritti: le regole stanno solo nel servizio.
+export async function creaFederazione(nome: string, indirizzo: string): Promise<Esito> {
+  try {
+    const risposta = await fetch(FEDERAZIONI, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome, indirizzo }),
+      signal: AbortSignal.timeout(ATTESA_MASSIMA),
+    })
+    const corpo = await risposta.json()
+    if (risposta.status === 201 && eUnaFederazione(corpo)) {
+      return { tipo: 'creata', federazione: corpo }
+    }
+  } catch {
+    // Come sopra: vale la riga in fondo.
+  }
+  // La richiesta può essere arrivata lo stesso: non si può dire "non salvata".
+  return { tipo: 'non si sa' }
 }

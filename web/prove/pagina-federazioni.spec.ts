@@ -21,10 +21,26 @@ const paginaDelSito: Risposta = { body: '<!doctype html><title>Piattaforma</titl
 
 const FEDERAZIONI = '**/api/accessi/federazioni'
 
-// Le risposte finte: una per chi chiede l'elenco.
-async function fingi(page: Page, { elenco = esempio('elenco') }) {
-  await page.route(FEDERAZIONI, (richiesta) => richiesta.fulfill(elenco))
+// Le risposte finte: una per chi chiede l'elenco, una per chi crea una federazione.
+// Dopo una creazione riuscita l'elenco diventa quello del contratto, che contiene "Federazione Nuoto".
+async function fingi(page: Page, { elenco = esempio('elenco'), creazione = esempio('creata') }) {
+  let risposta = elenco
+  await page.route(FEDERAZIONI, async (richiesta) => {
+    if (richiesta.request().method() === 'GET') return richiesta.fulfill(risposta)
+    if (creazione.status === 201) risposta = esempio('elenco')
+    await richiesta.fulfill(creazione)
+  })
 }
+
+// Scrive nei due campi e preme il pulsante.
+async function crea(page: Page, { nome, indirizzo }: { nome: string; indirizzo: string }) {
+  await page.getByLabel('Nome').fill(nome)
+  await page.getByLabel('Indirizzo web').fill(indirizzo)
+  await page.getByRole('button', { name: 'Crea federazione' }).click()
+}
+
+// Ciò che la pagina manda quando crea "Federazione Nuoto".
+const nuoto = contratto['creata'].richiesta
 
 const NESSUNA = "Non c'è ancora nessuna federazione."
 const NON_LETTE = 'Non riesco a leggere le federazioni. Ricarica la pagina per riprovare.'
@@ -84,4 +100,86 @@ test('Elenco non disponibile', async ({ page }) => {
   expect(await page.getByText(NESSUNA).count()).toBe(0)
   await expect(page.getByText(NON_LETTE, { exact: true })).toBeVisible({ timeout: 2000 })
   await expect(page.getByText(NESSUNA)).toHaveCount(0)
+})
+
+test('Federazione creata', async ({ page }) => {
+  let aperture = 0
+  page.on('load', () => aperture++)
+  await fingi(page, { elenco: esempio('elenco-vuoto') })
+  await page.goto('/federazioni')
+  await expect(page.getByText(NESSUNA, { exact: true })).toBeVisible()
+  await expect(page.getByText('Un nome breve, per esempio: nuoto', { exact: true })).toBeVisible()
+
+  const creazione = page.waitForRequest((richiesta) => richiesta.method() === 'POST')
+  await crea(page, nuoto)
+
+  expect((await creazione).postDataJSON()).toEqual(nuoto)
+  await expect(page.getByText('Federazione creata: Federazione Nuoto.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('listitem')).toHaveText([
+    'Federazione Atletica: atletica',
+    'Federazione Nuoto: nuoto',
+  ])
+  await expect(page.getByLabel('Nome')).toHaveValue('')
+  await expect(page.getByLabel('Indirizzo web')).toHaveValue('')
+  expect(aperture, 'la pagina non si è ricaricata').toBe(1)
+})
+
+// In più rispetto alla specifica: un elenco vecchio non deve coprire quello nuovo.
+test('Federazione creata mentre il primo elenco tarda', async ({ page }) => {
+  await fingi(page, {})
+  // La prima lettura aspetta il via della prova e risponde con l'elenco di prima, vuoto.
+  let rispondi = () => {}
+  const via = new Promise<void>((pronto) => (rispondi = pronto))
+  await page.route(
+    FEDERAZIONI,
+    async (richiesta) => {
+      await via
+      await richiesta.fulfill(esempio('elenco-vuoto'))
+    },
+    { times: 1 },
+  )
+  await page.goto('/federazioni')
+  await crea(page, nuoto)
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+
+  const primoElenco = page.waitForEvent('requestfinished')
+  rispondi()
+  await primoElenco
+  // Il tempo di mostrare la risposta appena arrivata, se la pagina la usasse.
+  await page.waitForTimeout(200)
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+})
+
+test('Pulsante premuto due volte', async ({ page }) => {
+  let creazioni = 0
+  page.on('request', (richiesta) => {
+    if (richiesta.method() === 'POST') creazioni++
+  })
+  await fingi(page, {})
+  // La creazione aspetta il via della prova, così il salvataggio resta in corso.
+  let rispondi = () => {}
+  const via = new Promise<void>((pronto) => (rispondi = pronto))
+  await page.route(FEDERAZIONI, async (richiesta) => {
+    if (richiesta.request().method() === 'POST') await via
+    await richiesta.fallback()
+  })
+  await page.goto('/federazioni')
+  const pulsante = page.getByRole('button', { name: 'Crea federazione' })
+  await expect(pulsante).toHaveAttribute('aria-disabled', 'false')
+
+  await crea(page, nuoto)
+  await expect(pulsante).toHaveAttribute('aria-disabled', 'true')
+  await expect(pulsante).toBeFocused()
+  // "force": Playwright di solito aspetta che un pulsante con "aria-disabled" torni attivo.
+  await pulsante.click({ force: true })
+  // Anche Invio in un campo manda il modulo.
+  await page.getByLabel('Nome').press('Enter')
+
+  rispondi()
+  await expect(page.getByText('Federazione creata: Federazione Nuoto.', { exact: true })).toBeVisible()
+  expect(creazioni, 'una sola richiesta').toBe(1)
+
+  // Finito il salvataggio, il pulsante funziona di nuovo.
+  await crea(page, nuoto)
+  await expect.poll(() => creazioni).toBe(2)
 })

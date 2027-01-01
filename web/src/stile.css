@@ -16,8 +16,15 @@ h1 {
   line-height: 1.2;
 }
 
-/* Senza "font" i pulsanti avrebbero un carattere più piccolo del testo. */
+/* Senza "font" i campi e i pulsanti avrebbero un carattere più piccolo del testo. */
+input,
 button {
   font: inherit;
   padding: 0.5rem 1rem;
+}
+
+/* Ogni etichetta sta su una riga sua, sopra il campo. */
+label {
+  display: block;
+  margin-top: 1rem;
 }
