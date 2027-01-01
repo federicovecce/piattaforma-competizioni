@@ -15,6 +15,9 @@ catch (Exception)
     throw new InvalidOperationException("ConnectionStrings:Accessi, la stringa di connessione al database, manca o è scritta male.");
 }
 
+// "dotnet Accessi.dll migra" prepara le tabelle e finisce, senza accendere il servizio.
+if (args is ["migra"]) return await Migrazioni.Applica(database);
+
 var app = builder.Build();
 
 app.MapGet("/api/accessi/stato", async () =>
@@ -35,6 +38,7 @@ app.MapGet("/api/accessi/stato", async () =>
 });
 
 app.Run();
+return 0;
 
 // ASP.NET Core la trasforma in {"servizio":"...","database":"..."}.
 record Stato(string Servizio, string Database);

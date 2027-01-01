@@ -2,7 +2,7 @@
 
 ## 1. La tabella
 
-- [ ] 1.1 Crea la migrazione `001-federazioni.sql`, il comando `migra` e il container `accessi-migrazioni`. Verifica: passano sulla piattaforma avviata le prove "Primo avvio" (con la tabella al posto dell'elenco) e "Migrazione che non riesce", e quelle del capitolo 2.2
+- [x] 1.1 Crea la migrazione `001-federazioni.sql`, il comando `migra` e il container `accessi-migrazioni`. Verifica: passano sulla piattaforma avviata le prove "Primo avvio" (con la tabella al posto dell'elenco) e "Migrazione che non riesce", e quelle del capitolo 2.2
 
 ## 2. Le operazioni
 
