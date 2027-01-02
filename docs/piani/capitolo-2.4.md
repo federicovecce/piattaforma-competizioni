@@ -22,3 +22,5 @@ Le prove usano porte fisse: gli agenti che lavorano insieme lanciano `pnpm contr
 - **`accesso-insieme` è in più**, come `federazioni-insieme` nel capitolo 2.3, perché servizio e pagine nascono separati e il README toccherebbe entrambi.
 - **Traefik non chiede ad Accessi chi sta entrando.** Era la prima ipotesi della traccia. Provata, funziona, ma oggi l'unico servizio è Accessi, che lo sa già. Serve dal capitolo 2.7, e si potrà aggiungere senza cambiare la sessione.
 - **Anche l'elenco delle federazioni è riservato al Super-Admin**, non solo la creazione: una regola sola per tutta la pagina.
+
+Specifiche approvate: 1a62e15b55e3a9d11959aad376018ecddd4c54cd
