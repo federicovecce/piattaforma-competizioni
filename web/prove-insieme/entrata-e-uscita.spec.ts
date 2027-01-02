@@ -307,3 +307,31 @@ test('Accessi si riavvia', async ({ page }) => {
   await page.goto('/api/accessi/entra?ritorno=/stato')
   await expect(page).toHaveURL(`${indirizzo}/stato`)
 })
+
+test('Keycloak spento', async ({ page, request }) => {
+  await entraCome(request, 'superadmin')
+  compose('stop', 'keycloak')
+
+  try {
+    const inizio = Date.now()
+    await page.goto('/api/accessi/entra')
+
+    expect(Date.now() - inizio).toBeLessThan(6000)
+    await expect(page).toHaveURL(`${indirizzo}/accesso-non-riuscito`)
+    await siRiconosce(request, 'sessione-super-admin')
+  } finally {
+    compose('up', '--wait', 'keycloak')
+  }
+})
+
+test('Conferma ripetuta', async ({ page }) => {
+  await page.goto('/api/accessi/entra')
+  const conferma = page.waitForRequest('**/api/accessi/ritorno?**')
+  await scriviPassword(page, 'superadmin', passwordDi('superadmin'))
+  const indirizzoDellaConferma = (await conferma).url()
+  await expect(page).toHaveURL(`${indirizzo}/`)
+
+  await page.goto(indirizzoDellaConferma)
+
+  await expect(page).toHaveURL(`${indirizzo}/accesso-non-riuscito`)
+})

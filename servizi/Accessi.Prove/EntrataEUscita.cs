@@ -1,10 +1,14 @@
+using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 // Gli esempi della specifica "entrata-e-uscita" che non hanno bisogno di Keycloak, con lo stesso nome.
@@ -120,13 +124,45 @@ public class EntrataEUscita
         Assert.Equal(TimeSpan.FromSeconds(secondi), sessione.ExpiresUtc - sessione.IssuedUtc);
     }
 
+    [Fact(DisplayName = "Keycloak spento")]
+    public Task KeycloakSpento() => ControllaNonRiuscita(NienteQui);
+
+    [Fact(DisplayName = "Keycloak spento: accetta la connessione ma non risponde")]
+    public async Task KeycloakBloccato()
+    {
+        using var muto = new TcpListener(IPAddress.Loopback, 0);
+        muto.Start();
+
+        await ControllaNonRiuscita($"http://127.0.0.1:{((IPEndPoint)muto.LocalEndpoint).Port}");
+    }
+
+    static async Task ControllaNonRiuscita(string keycloak)
+    {
+        var esempio = Contratto["entrata-non-riuscita"]!;
+        var registro = new RegistroDiProva();
+        using var servizio = Avvia(keycloak, registro);
+        // La prova guarda dove si viene mandati, senza andarci.
+        var client = servizio.CreateClient(new() { AllowAutoRedirect = false });
+        var orologio = Stopwatch.StartNew();
+
+        var risposta = await client.GetAsync(esempio["percorso"]!.GetValue<string>(), TestContext.Current.CancellationToken);
+
+        Assert.True(orologio.Elapsed < TimeSpan.FromSeconds(6), $"Ha risposto dopo {orologio.Elapsed}.");
+        Assert.Equal(esempio["codice"]!.GetValue<int>(), (int)risposta.StatusCode);
+        Assert.Equal(esempio["destinazione"]!.GetValue<string>(), risposta.Headers.Location!.ToString());
+        Assert.Contains(registro.Righe, riga => riga.Contains("Entrata non riuscita: "));
+    }
+
     // Sulla porta 1 non c'è niente: né il database né Keycloak.
-    static WebApplicationFactory<Program> Avvia() =>
+    const string NienteQui = "http://127.0.0.1:1";
+
+    static WebApplicationFactory<Program> Avvia(string keycloak = NienteQui, RegistroDiProva? registro = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(impostazioni =>
         {
             impostazioni.UseEnvironment("Production");
             impostazioni.UseSetting("ConnectionStrings:Accessi", "Host=127.0.0.1;Port=1");
-            impostazioni.UseSetting("Accesso:Keycloak", "http://127.0.0.1:1");
+            impostazioni.UseSetting("Accesso:Keycloak", keycloak);
             impostazioni.UseSetting("Accesso:Segreto", "segreto-di-prova");
+            if (registro != null) impostazioni.ConfigureLogging(registri => registri.AddProvider(registro));
         });
 }

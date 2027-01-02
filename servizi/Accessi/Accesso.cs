@@ -45,6 +45,15 @@ static class Accesso
                 opzioni.ResponseType = "code";
                 opzioni.ResponseMode = "query";
                 opzioni.CallbackPath = "/api/accessi/ritorno";
+                // Se la conferma di Keycloak non vale, o non si riesce a controllarla.
+                opzioni.Events.OnRemoteFailure = ritorno =>
+                {
+                    NonRiuscita(ritorno.HttpContext, ritorno.Failure!);
+                    ritorno.HandleResponse();
+                    return Task.CompletedTask;
+                };
+                // Quanto si aspetta una risposta di Keycloak.
+                opzioni.BackchannelTimeout = TimeSpan.FromSeconds(5);
                 // Keycloak rimanda qui il browser anche dopo l'uscita.
                 opzioni.SignedOutCallbackPath = "/api/accessi/uscita";
                 // I lasciapassare restano nella sessione: all'uscita quello di identità dice a Keycloak chi sta uscendo.
@@ -77,11 +86,27 @@ static class Accesso
         else await Results.Problem(statusCode: 403, title: "La richiesta non arriva dal nostro sito.").ExecuteAsync(contesto);
     }
 
-    public static IResult Entra(string? ritorno) =>
-        Results.Challenge(
-            // Un indirizzo di un altro sito porterebbe altrove chi si fida del nostro: in quel caso si va alla pagina iniziale.
-            new AuthenticationProperties { RedirectUri = RedirectHttpResult.IsLocalUrl(ritorno) ? ritorno : "/" },
-            [OpenIdConnectDefaults.AuthenticationScheme]);
+    public static async Task Entra(HttpContext contesto, string? ritorno)
+    {
+        // Un indirizzo di un altro sito porterebbe altrove chi si fida del nostro: in quel caso si va alla pagina iniziale.
+        var entrata = new AuthenticationProperties { RedirectUri = RedirectHttpResult.IsLocalUrl(ritorno) ? ritorno : "/" };
+        try
+        {
+            // Prepara l'entrata insieme a Keycloak, poi manda il browser alla sua pagina.
+            await contesto.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme, entrata);
+        }
+        catch (Exception errore)
+        {
+            NonRiuscita(contesto, errore);
+        }
+    }
+
+    // Il motivo resta nel registro. Chi voleva entrare trova una pagina del sito.
+    static void NonRiuscita(HttpContext contesto, Exception errore)
+    {
+        contesto.RequestServices.GetRequiredService<ILogger<Program>>().LogError("Entrata non riuscita: {Motivo}", errore.Message);
+        contesto.Response.Redirect("/accesso-non-riuscito");
+    }
 
     // Chiude la sessione di Accessi, poi manda il browser a chiudere quella di Keycloak.
     public static IResult Esci() =>
