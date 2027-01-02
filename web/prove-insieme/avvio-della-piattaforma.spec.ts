@@ -78,7 +78,7 @@ test('Ognuno nella propria area', () => {
 
 test('Area di un altro', () => {
   // Le due tabelle esistono: la prima è di Keycloak, la seconda l'ha creata la prova precedente.
-  expect(sql('keycloak', 'select name from keycloak.realm')).toBe('master')
+  expect(sql('keycloak', 'select name from keycloak.realm')).toContain('master')
   const vietati = [
     provaSql('accessi', 'select * from keycloak.realm'),
     provaSql('accessi', "update keycloak.realm set name = 'intruso'"),

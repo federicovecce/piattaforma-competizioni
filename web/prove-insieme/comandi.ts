@@ -30,6 +30,9 @@ function esegui(comando: string, argomenti: string[]) {
 export const provaAdAvviare = () => lancia('pnpm', ['avvia'])
 // Come su un computer senza il file ".env", anche se chi lancia le prove ce l'ha.
 export const provaAdAvviareSenzaEnv = () => lancia('pnpm', ['avvia'], { ...progetto, COMPOSE_DISABLE_ENV_FILE: '1' })
+// Come con un file ".env" a cui manca una riga.
+export const provaAdAvviareSenza = (riga: string) =>
+  lancia('pnpm', ['avvia'], { ...ambiente, [riga]: undefined, COMPOSE_DISABLE_ENV_FILE: '1' })
 export const avvia = () => esegui('pnpm', ['avvia'])
 export const ferma = () => esegui('pnpm', ['ferma'])
 export const compose = (...argomenti: string[]) => esegui('docker', ['compose', ...argomenti])

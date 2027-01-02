@@ -1,0 +1,63 @@
+{
+  "realm": "piattaforma",
+  "displayName": "Piattaforma competizioni",
+  "enabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["it"],
+  "defaultLocale": "it",
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [{ "name": "super-admin", "description": "Gestisce la piattaforma e le sue federazioni" }]
+  },
+  "clients": [
+    {
+      "clientId": "accessi",
+      "name": "Il servizio Accessi, che fa entrare le persone nel sito",
+      "publicClient": false,
+      "secret": "${SEGRETO_ACCESSI}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["/api/accessi/ritorno", "http://localhost:5173/api/accessi/ritorno"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "/api/accessi/uscita##http://localhost:5173/api/accessi/uscita"
+      },
+      "protocolMappers": [
+        {
+          "name": "ruoli",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "ruoli",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "superadmin",
+      "enabled": true,
+      "firstName": "Ada",
+      "lastName": "Prova",
+      "email": "superadmin@example.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${PASSWORD_SUPERADMIN}" }],
+      "realmRoles": ["default-roles-piattaforma", "super-admin"]
+    },
+    {
+      "username": "persona",
+      "enabled": true,
+      "firstName": "Piero",
+      "lastName": "Prova",
+      "email": "persona@example.com",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${PASSWORD_PERSONA}" }],
+      "realmRoles": ["default-roles-piattaforma"]
+    }
+  ]
+}
