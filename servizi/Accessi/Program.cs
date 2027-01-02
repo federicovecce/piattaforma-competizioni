@@ -21,6 +21,8 @@ if (args is ["migra"]) return await Migrazioni.Applica(database);
 // Una richiesta che ASP.NET Core non capisce diventa un errore come gli altri, e riceve la risposta qui sotto.
 builder.Services.Configure<RouteHandlerOptions>(opzioni => opzioni.ThrowOnBadRequest = true);
 
+Accesso.Prepara(builder);
+
 var app = builder.Build();
 
 // Ogni richiesta passa di qui. Se qualcosa non riesce, la risposta è un errore del contratto, senza dettagli tecnici.
@@ -42,6 +44,11 @@ app.Use(async (contesto, prosegui) =>
         await Results.Problem(statusCode: 503, title: "Il servizio non riesce a usare i suoi dati. Riprova fra poco.").ExecuteAsync(contesto);
     }
 });
+
+// Riconosce chi è già entrato e riceve le persone che tornano da Keycloak.
+app.UseAuthentication();
+
+app.MapGet("/api/accessi/entra", Accesso.Entra);
 
 app.MapGet("/api/accessi/stato", async () =>
 {

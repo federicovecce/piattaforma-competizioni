@@ -131,6 +131,9 @@ public class Federazioni
             // Come nel container. Nelle prove ASP.NET Core userebbe la modalità di sviluppo, che tratta gli errori in un altro modo.
             impostazioni.UseEnvironment("Production");
             impostazioni.UseSetting("ConnectionStrings:Accessi", collegamento);
+            // Obbligatorie per l'avvio, ma qui Keycloak non serve.
+            impostazioni.UseSetting("Accesso:Keycloak", "http://127.0.0.1:1");
+            impostazioni.UseSetting("Accesso:Segreto", "segreto-di-prova");
             if (registro != null) impostazioni.ConfigureLogging(registri => registri.AddProvider(registro));
         });
 

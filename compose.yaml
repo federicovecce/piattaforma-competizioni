@@ -49,6 +49,11 @@ services:
     environment:
       # In .NET i due trattini bassi separano i livelli: questa è la stringa ConnectionStrings:Accessi.
       ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # L'area di Keycloak in cui entrano le persone, e il segreto con cui Accessi si presenta.
+      Accesso__Keycloak: http://keycloak:8080/keycloak/realms/piattaforma
+      Accesso__Segreto: ${SEGRETO_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # Il codice non la legge. Se cambia PORTA, Compose ricrea Accessi, che così chiede a Keycloak i nuovi indirizzi.
+      INDIRIZZO: http://localhost:${PORTA:-8080}
     healthcheck:
       # Controlla solo che il servizio accetti richieste: un database spento non lo rende guasto.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"]
@@ -77,6 +82,9 @@ services:
       SEGRETO_ACCESSI: ${SEGRETO_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
       PASSWORD_SUPERADMIN: ${PASSWORD_SUPERADMIN:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
       PASSWORD_PERSONA: ${PASSWORD_PERSONA:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # L'indirizzo visto dal browser. Accessi invece lo chiama dalla rete dei container, e anche a lui deve rispondere.
+      KC_HOSTNAME: http://localhost:${PORTA:-8080}/keycloak
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Risponde sotto /keycloak e si fida dell'indirizzo che gli comunica Traefik.
       KC_HTTP_RELATIVE_PATH: /keycloak
       KC_PROXY_HEADERS: xforwarded
