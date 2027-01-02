@@ -36,5 +36,25 @@
     "richiesta": null,
     "codice": 302,
     "risposta": null
+  },
+  "accesso-mancante": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/federazioni",
+    "codice": 401,
+    "risposta": { "title": "Per continuare devi entrare.", "status": 401 }
+  },
+  "ruolo-mancante": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": "Federazione Nuoto", "indirizzo": "nuoto" },
+    "codice": 403,
+    "risposta": { "title": "Solo il Super-Admin può farlo.", "status": 403 }
+  },
+  "altro-sito": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/federazioni",
+    "richiesta": { "nome": "Federazione Nuoto", "indirizzo": "nuoto" },
+    "codice": 403,
+    "risposta": { "title": "La richiesta non arriva dal nostro sito.", "status": 403 }
   }
 }

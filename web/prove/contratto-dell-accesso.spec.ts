@@ -15,6 +15,9 @@ const NOMI = [
   'entrata',
   'entrata-non-riuscita',
   'uscita',
+  'accesso-mancante',
+  'ruolo-mancante',
+  'altro-sito',
 ]
 
 // Le prove qui sotto cercano sempre gli stessi esempi.
@@ -67,4 +70,59 @@ test('Entrata e uscita', () => {
     codice: 302,
     risposta: null,
   })
+})
+
+// "toEqual" rifiuta anche le parti in più: se in un rifiuto ci fosse "errors", la prova fallirebbe.
+
+test('Accesso mancante', () => {
+  expect(contratto['accesso-mancante']).toEqual({
+    metodo: 'GET',
+    percorso: '/api/accessi/federazioni',
+    codice: 401,
+    risposta: { title: 'Per continuare devi entrare.', status: 401 },
+  })
+})
+
+// La stessa richiesta che crea una federazione, ma rifiutata.
+const creazione = {
+  metodo: 'POST',
+  percorso: '/api/accessi/federazioni',
+  richiesta: { nome: 'Federazione Nuoto', indirizzo: 'nuoto' },
+}
+
+test('Ruolo mancante', () => {
+  expect(contratto['ruolo-mancante']).toEqual({
+    ...creazione,
+    codice: 403,
+    risposta: { title: 'Solo il Super-Admin può farlo.', status: 403 },
+  })
+})
+
+test('Richiesta da un altro sito', () => {
+  expect(contratto['altro-sito']).toEqual({
+    ...creazione,
+    codice: 403,
+    risposta: { title: 'La richiesta non arriva dal nostro sito.', status: 403 },
+  })
+})
+
+test("Manca un esempio dell'accesso", () => {
+  // Si rovina una copia: il contratto vero resta com'è.
+  const senzaEsempio = structuredClone(contratto)
+  delete senzaEsempio['ruolo-mancante']
+  expect(cercaSbagli(senzaEsempio)).toEqual(["ruolo-mancante: manca l'esempio"])
+})
+
+test('Rifiuto scritto in un altro modo', () => {
+  for (const nome of ['accesso-mancante', 'ruolo-mancante', 'altro-sito']) {
+    const { codice } = contratto[nome]
+
+    const senzaTitolo = structuredClone(contratto)
+    delete senzaTitolo[nome].risposta.title
+    expect(cercaSbagli(senzaTitolo)).toEqual([`${nome}: manca una frase in "title"`])
+
+    const altroStatus = structuredClone(contratto)
+    altroStatus[nome].risposta.status = 400
+    expect(cercaSbagli(altroStatus)).toEqual([`${nome}: "status" è diverso dal codice ${codice}`])
+  }
 })
