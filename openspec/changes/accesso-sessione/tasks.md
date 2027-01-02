@@ -5,7 +5,7 @@
 - [x] 1.1 Crea l'area `piattaforma` in `infra/keycloak/`, importala all'avvio e aggiungi le variabili a `compose.yaml` e `.env.example`. Verifica: passano "Manca una riga in .env" e le prove di `avvio-della-piattaforma`, con "Area di un altro" adattata; l'area risponde a `/keycloak/realms/piattaforma`
 - [x] 1.2 Collega Accessi a Keycloak: impostazioni obbligatorie, `GET /api/accessi/entra`, ritorno alla pagina di partenza, e `entraCome` in `comandi.ts`. Verifica: passano "Persone di prova", "Entra e torna", "Password sbagliata", "Un'altra porta", "Dati già presenti" e, in xUnit, "Impostazione mancante"
 - [x] 1.3 Rispondi a `GET /api/accessi/sessione`. Verifica: passano "Super-Admin entrato", "Persona senza ruolo" e "Nessuno è entrato", confrontate con `contratti/accesso.json`
-- [ ] 1.4 Riporta solo a pagine di questo sito. Verifica: passa "Ritorno verso un altro sito"
+- [x] 1.4 Riporta solo a pagine di questo sito. Verifica: passa "Ritorno verso un altro sito"
 
 ## 2. Proteggere la sessione
 

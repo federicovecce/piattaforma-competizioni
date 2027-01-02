@@ -99,6 +99,15 @@ test("Un'altra porta", async ({ playwright, request }) => {
   }
 })
 
+// La terza è scritta "/\example.com": il browser legge la barra rovesciata come una barra.
+for (const ritorno of ['https://example.com', '//example.com', '/\\example.com']) {
+  test(`Ritorno verso un altro sito: ${ritorno}`, async ({ request }) => {
+    const arrivo = await entraCome(request, 'superadmin', ritorno)
+
+    expect(arrivo.url()).toBe(`${indirizzo}/`)
+  })
+}
+
 test('Super-Admin entrato', async ({ request }) => {
   await entraCome(request, 'superadmin')
 

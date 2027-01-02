@@ -60,7 +60,7 @@ export const passwordDi = (persona: Persona) => esempio[`PASSWORD_${persona.toUp
 // Entra senza aprire il browser: chiede la pagina di Keycloak e manda il suo modulo.
 // Restituisce la pagina a cui si arriva. Con page.request è entrato anche il browser, perché i cookie sono gli stessi.
 export async function entraCome(request: APIRequestContext, persona: Persona, ritorno = '/') {
-  const pagina = await request.get(`/api/accessi/entra?ritorno=${ritorno}`)
+  const pagina = await request.get(`/api/accessi/entra?ritorno=${encodeURIComponent(ritorno)}`)
   // Se Keycloak si ricorda della persona non chiede niente: siamo già tornati.
   if (!pagina.url().includes('/keycloak/')) return pagina
 

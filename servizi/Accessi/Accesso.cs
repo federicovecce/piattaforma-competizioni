@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 // Come una persona entra. La password la controlla Keycloak: Accessi ricorda solo chi è entrato, con un cookie.
 static class Accesso
@@ -42,7 +43,8 @@ static class Accesso
 
     public static IResult Entra(string? ritorno) =>
         Results.Challenge(
-            new AuthenticationProperties { RedirectUri = ritorno ?? "/" },
+            // Un indirizzo di un altro sito porterebbe altrove chi si fida del nostro: in quel caso si va alla pagina iniziale.
+            new AuthenticationProperties { RedirectUri = RedirectHttpResult.IsLocalUrl(ritorno) ? ritorno : "/" },
             [OpenIdConnectDefaults.AuthenticationScheme]);
 
     // "chi" è la persona riconosciuta dal cookie. Contiene le voci del lasciapassare di identità.
