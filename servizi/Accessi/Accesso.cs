@@ -64,6 +64,16 @@ static class Accesso
             });
     }
 
+    // Una pagina di un altro sito può mandare un modulo qui, a nome di chi la apre. Il browser però scrive in
+    // Sec-Fetch-Site da dove parte la richiesta, e la pagina non può cambiarlo. Chi non è un browser non lo scrive.
+    public static async Task RifiutaAltriSiti(HttpContext contesto, RequestDelegate prosegui)
+    {
+        var siLegge = HttpMethods.IsGet(contesto.Request.Method) || HttpMethods.IsHead(contesto.Request.Method);
+        var partenza = contesto.Request.Headers["Sec-Fetch-Site"].ToString();
+        if (siLegge || partenza is "" or "same-origin") await prosegui(contesto);
+        else await Results.Problem(statusCode: 403, title: "La richiesta non arriva dal nostro sito.").ExecuteAsync(contesto);
+    }
+
     public static IResult Entra(string? ritorno) =>
         Results.Challenge(
             // Un indirizzo di un altro sito porterebbe altrove chi si fida del nostro: in quel caso si va alla pagina iniziale.

@@ -11,7 +11,7 @@
 
 - [x] 2.1 Conserva le sessioni nella memoria di Accessi e dai al browser il solo cookie protetto; porta il registro di ASP.NET Core a `Warning`. Verifica: passano "Che cosa riceve il browser", "Registro pulito" e, in xUnit, "Sito in https"
 - [x] 2.2 Rispondi a `POST /api/accessi/esci`. Verifica: passano "Esci", "Esci con un accesso scaduto" e "Cookie copiato"
-- [ ] 2.3 Rifiuta le richieste che partono da un altro sito. Verifica: passa "Modulo su un altro sito", con una pagina servita da `127.0.0.1` e una da un'altra porta di `localhost`, e in xUnit ogni valore di `Sec-Fetch-Site`
+- [x] 2.3 Rifiuta le richieste che partono da un altro sito. Verifica: passa "Modulo su un altro sito", con una pagina servita da `127.0.0.1` e una da un'altra porta di `localhost`, e in xUnit ogni valore di `Sec-Fetch-Site`
 
 ## 3. Scadenza e guasti
 

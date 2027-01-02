@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authentication;
@@ -38,8 +39,52 @@ public class EntrataEUscita
 
         var risposta = await servizio.CreateClient().SendAsync(richiesta, TestContext.Current.CancellationToken);
 
+        await ControllaRisposta(esempio, risposta);
+    }
+
+    [Theory(DisplayName = "Modulo su un altro sito")]
+    [InlineData("cross-site")]
+    // Un'altra porta di localhost, o un altro nome dello stesso dominio.
+    [InlineData("same-site")]
+    [InlineData("none")]
+    [InlineData("un valore nuovo")]
+    public async Task AltroSito(string partenza)
+    {
+        var esempio = Contratto["altro-sito"]!;
+
+        await ControllaRisposta(esempio, await Chiedi(HttpMethod.Post, esempio, partenza));
+    }
+
+    [Theory(DisplayName = "Modulo su un altro sito: le richieste ammesse")]
+    [InlineData("POST", "same-origin")]
+    // Un programma che non è un browser.
+    [InlineData("POST", null)]
+    // Leggere non cambia niente, e si arriva qui anche da un collegamento di un altro sito.
+    [InlineData("GET", "cross-site")]
+    public async Task RichiesteAmmesse(string metodo, string? partenza)
+    {
+        var risposta = await Chiedi(new HttpMethod(metodo), Contratto["altro-sito"]!, partenza);
+
+        // La richiesta è arrivata fino ai dati, che in questa prova non ci sono.
+        Assert.Equal(503, (int)risposta.StatusCode);
+    }
+
+    static async Task<HttpResponseMessage> Chiedi(HttpMethod metodo, JsonNode esempio, string? partenza)
+    {
+        using var servizio = Avvia();
+        var richiesta = new HttpRequestMessage(metodo, esempio["percorso"]!.GetValue<string>());
+        if (metodo == HttpMethod.Post) richiesta.Content = JsonContent.Create(esempio["richiesta"]);
+        if (partenza != null) richiesta.Headers.Add("Sec-Fetch-Site", partenza);
+        return await servizio.CreateClient().SendAsync(richiesta, TestContext.Current.CancellationToken);
+    }
+
+    static async Task ControllaRisposta(JsonNode esempio, HttpResponseMessage risposta)
+    {
         Assert.Equal(esempio["codice"]!.GetValue<int>(), (int)risposta.StatusCode);
-        var ricevuta = JsonNode.Parse(await risposta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var ricevuta = JsonNode.Parse(await risposta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!.AsObject();
+        // ASP.NET Core aggiunge queste due voci agli errori, e il contratto non le prevede.
+        ricevuta.Remove("type");
+        ricevuta.Remove("traceId");
         Assert.True(JsonNode.DeepEquals(esempio["risposta"], ricevuta), $"Risposta diversa dal contratto: {ricevuta}");
     }
 

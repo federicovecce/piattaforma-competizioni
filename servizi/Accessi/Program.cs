@@ -45,6 +45,8 @@ app.Use(async (contesto, prosegui) =>
     }
 });
 
+app.Use(Accesso.RifiutaAltriSiti);
+
 // Riconosce chi è già entrato e riceve le persone che tornano da Keycloak.
 app.UseAuthentication();
 

@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test'
 import {
   avvia,
@@ -214,3 +216,33 @@ test('Cookie copiato', async ({ playwright, request }) => {
   await siRiconosce(copia, 'sessione-assente')
   await copia.dispose()
 })
+
+// Per il browser "127.0.0.1" è un altro sito. Un'altra porta di "localhost" invece è lo stesso sito, e il cookie parte.
+for (const nome of ['127.0.0.1', 'localhost']) {
+  test(`Modulo su un altro sito: ${nome}`, async ({ page }) => {
+    await entraCome(page.request, 'superadmin')
+    sql('accessi', 'truncate accessi.federazioni')
+    const modulo = (azione: string) =>
+      `<form method="post" action="${indirizzo}/api/accessi/${azione}"><button>${azione}</button></form>`
+    const altroSito = createServer((_, risposta) => {
+      risposta.setHeader('Content-Type', 'text/html').end(modulo('esci') + modulo('federazioni'))
+    })
+    // Con 0 il sistema sceglie una porta libera.
+    await new Promise<void>((pronto) => altroSito.listen(0, pronto))
+    const { port } = altroSito.address() as AddressInfo
+
+    try {
+      for (const azione of ['esci', 'federazioni']) {
+        await page.goto(`http://${nome}:${port}`)
+        const risposta = page.waitForResponse(`${indirizzo}/api/accessi/${azione}`)
+        await page.getByRole('button', { name: azione }).click()
+        expect((await risposta).status()).toBe(contratto['altro-sito'].codice)
+      }
+    } finally {
+      altroSito.close()
+    }
+
+    await siRiconosce(page.request, 'sessione-super-admin')
+    expect(sql('accessi', 'select count(*) from accessi.federazioni')).toBe('0')
+  })
+}
