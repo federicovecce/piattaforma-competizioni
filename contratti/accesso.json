@@ -1,0 +1,40 @@
+{
+  "sessione-super-admin": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/sessione",
+    "codice": 200,
+    "risposta": { "persona": { "nome": "Ada Prova", "ruoli": ["super-admin"] } }
+  },
+  "sessione-senza-ruolo": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/sessione",
+    "codice": 200,
+    "risposta": { "persona": { "nome": "Piero Prova", "ruoli": [] } }
+  },
+  "sessione-assente": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/sessione",
+    "codice": 200,
+    "risposta": { "persona": null }
+  },
+  "entrata": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/entra?ritorno=/federazioni",
+    "codice": 302,
+    "risposta": null
+  },
+  "entrata-non-riuscita": {
+    "metodo": "GET",
+    "percorso": "/api/accessi/entra?ritorno=/federazioni",
+    "codice": 302,
+    "risposta": null,
+    "destinazione": "/accesso-non-riuscito"
+  },
+  "uscita": {
+    "metodo": "POST",
+    "percorso": "/api/accessi/esci",
+    "richiesta": null,
+    "codice": 302,
+    "risposta": null
+  }
+}
