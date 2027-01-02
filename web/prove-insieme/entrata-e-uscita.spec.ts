@@ -170,3 +170,47 @@ test('Sito in https', () => {
   expect(cookie).toHaveLength(2)
   for (const testo of cookie) expect(testo).toContain('; secure')
 })
+
+test('Esci', async ({ page }) => {
+  await entraCome(page.request, 'superadmin')
+  await page.goto('/stato')
+  // Il pulsante del sito arriva con le pagine di "accesso-pagine": qui se ne mette uno uguale nella pagina aperta.
+  await page.setContent('<form method="post" action="/api/accessi/esci"><button>Esci</button></form>')
+
+  await page.getByRole('button', { name: 'Esci' }).click()
+
+  await expect(page).toHaveURL(`${indirizzo}/`)
+  await siRiconosce(page.request, 'sessione-assente')
+  await page.goto('/api/accessi/entra')
+  await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible()
+})
+
+// Capita a chi lascia la pagina aperta e preme "Esci" più tardi.
+test('Esci con un accesso scaduto', async ({ page }) => {
+  await entraCome(page.request, 'superadmin')
+  await page.goto('/stato')
+  // Senza il suo cookie Accessi non riconosce più la persona, come dopo la scadenza. Keycloak invece se ne ricorda.
+  await page.context().clearCookies({ name: 'accesso' })
+  await page.setContent('<form method="post" action="/api/accessi/esci"><button>Esci</button></form>')
+
+  await page.getByRole('button', { name: 'Esci' }).click()
+  await expect(page.getByText('Vuoi disconnetterti?')).toBeVisible()
+  await page.getByRole('button', { name: 'Disconnessione' }).click()
+
+  await expect(page).toHaveURL(`${indirizzo}/`)
+  await page.goto('/api/accessi/entra')
+  await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible()
+})
+
+test('Cookie copiato', async ({ playwright, request }) => {
+  await entraCome(request, 'superadmin')
+  const copia = await playwright.request.newContext({ baseURL: indirizzo, storageState: await request.storageState() })
+  await siRiconosce(copia, 'sessione-super-admin')
+
+  // Basta la risposta di Accessi, prima ancora di passare da Keycloak.
+  const uscita = await request.post('/api/accessi/esci', { maxRedirects: 0 })
+
+  expect(uscita.status()).toBe(contratto['uscita'].codice)
+  await siRiconosce(copia, 'sessione-assente')
+  await copia.dispose()
+})

@@ -42,6 +42,17 @@ static class Accesso
                 opzioni.ResponseType = "code";
                 opzioni.ResponseMode = "query";
                 opzioni.CallbackPath = "/api/accessi/ritorno";
+                // Keycloak rimanda qui il browser anche dopo l'uscita.
+                opzioni.SignedOutCallbackPath = "/api/accessi/uscita";
+                // I lasciapassare restano nella sessione: all'uscita quello di identità dice a Keycloak chi sta uscendo.
+                opzioni.SaveTokens = true;
+                // Se l'accesso è già scaduto Accessi non sa più chi esce. Con il nome dell'applicazione Keycloak chiede
+                // una conferma alla persona; senza, mostrerebbe un errore.
+                opzioni.Events.OnRedirectToIdentityProviderForSignOut = uscita =>
+                {
+                    uscita.ProtocolMessage.ClientId = uscita.Options.ClientId;
+                    return Task.CompletedTask;
+                };
                 // Le voci del lasciapassare conservano il nome che hanno in Keycloak.
                 opzioni.MapInboundClaims = false;
                 // Due cookie temporanei, che legano la risposta di Keycloak al browser che l'ha chiesta.
@@ -58,6 +69,12 @@ static class Accesso
             // Un indirizzo di un altro sito porterebbe altrove chi si fida del nostro: in quel caso si va alla pagina iniziale.
             new AuthenticationProperties { RedirectUri = RedirectHttpResult.IsLocalUrl(ritorno) ? ritorno : "/" },
             [OpenIdConnectDefaults.AuthenticationScheme]);
+
+    // Chiude la sessione di Accessi, poi manda il browser a chiudere quella di Keycloak.
+    public static IResult Esci() =>
+        Results.SignOut(
+            new AuthenticationProperties { RedirectUri = "/" },
+            [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]);
 
     // "chi" è la persona riconosciuta dal cookie. Contiene le voci del lasciapassare di identità.
     public static Sessione ChiSono(ClaimsPrincipal chi)

@@ -49,6 +49,7 @@ app.Use(async (contesto, prosegui) =>
 app.UseAuthentication();
 
 app.MapGet("/api/accessi/entra", Accesso.Entra);
+app.MapPost("/api/accessi/esci", Accesso.Esci);
 app.MapGet("/api/accessi/sessione", Accesso.ChiSono);
 
 app.MapGet("/api/accessi/stato", async () =>
