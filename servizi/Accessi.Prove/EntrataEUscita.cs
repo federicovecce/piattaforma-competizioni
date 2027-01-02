@@ -1,5 +1,8 @@
+using System.Security.Claims;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -38,6 +41,21 @@ public class EntrataEUscita
         Assert.Equal(esempio["codice"]!.GetValue<int>(), (int)risposta.StatusCode);
         var ricevuta = JsonNode.Parse(await risposta.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.True(JsonNode.DeepEquals(esempio["risposta"], ricevuta), $"Risposta diversa dal contratto: {ricevuta}");
+    }
+
+    [Fact(DisplayName = "Sito in https")]
+    public async Task SitoInHttps()
+    {
+        using var servizio = Avvia();
+        // Una richiesta in https, a cui si fa rispondere con il cookie di chi è appena entrato.
+        var richiesta = new DefaultHttpContext { RequestServices = servizio.Services };
+        richiesta.Request.Scheme = "https";
+
+        await richiesta.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity("prova")));
+
+        var cookie = Assert.Single(richiesta.Response.Headers.SetCookie);
+        Assert.StartsWith("accesso=", cookie);
+        Assert.Contains("; secure", cookie);
     }
 
     // Sulla porta 1 non c'è niente: né il database né Keycloak.

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test'
 import {
   avvia,
   cancellaTutto,
+  compose,
   entraCome,
   ferma,
   indirizzo,
@@ -118,4 +119,54 @@ test('Persona senza ruolo', async ({ request }) => {
   await entraCome(request, 'persona')
 
   await siRiconosce(request, 'sessione-senza-ruolo')
+})
+
+// I lasciapassare di Keycloak cominciano tutti così.
+const LASCIAPASSARE = 'eyJ'
+
+test('Che cosa riceve il browser', async ({ page }) => {
+  const risposte: Response[] = []
+  page.on('response', (risposta) => {
+    if (risposta.url().includes('/api/accessi/')) risposte.push(risposta)
+  })
+  await page.goto('/api/accessi/entra?ritorno=/api/accessi/sessione')
+  await scriviPassword(page, 'superadmin', passwordDi('superadmin'))
+  await expect(page.getByText('Ada Prova')).toBeVisible()
+
+  const cookie = (await page.context().cookies()).find(({ name }) => name === 'accesso')!
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' })
+  // Un lasciapassare ha più di mille caratteri: qui non ci sta, nemmeno cifrato.
+  expect(cookie.value.length).toBeLessThan(500)
+  // L'entrata, il ritorno da Keycloak e la sessione.
+  expect(risposte).toHaveLength(3)
+  for (const risposta of risposte) expect(JSON.stringify(await risposta.headersArray())).not.toContain(LASCIAPASSARE)
+  expect(await risposte[2].text()).not.toContain(LASCIAPASSARE)
+})
+
+test('Registro pulito', async ({ page }) => {
+  await page.goto('/api/accessi/entra')
+  const conferma = page.waitForRequest('**/api/accessi/ritorno?**')
+  await scriviPassword(page, 'superadmin', passwordDi('superadmin'))
+  const codice = new URL((await conferma).url()).searchParams.get('code')!
+  await expect(page).toHaveURL(`${indirizzo}/`)
+
+  const registro = compose('logs', 'accessi')
+
+  expect(registro).toContain('Application started')
+  expect(registro).not.toContain(codice)
+  expect(registro).not.toContain(LASCIAPASSARE)
+})
+
+test('Sito in https', () => {
+  // Un altro container chiama Accessi come farebbe Traefik per un sito in https.
+  const programma = `
+    const intestazioni = { 'X-Forwarded-Proto': 'https' }
+    fetch('http://accessi:8080/api/accessi/entra', { redirect: 'manual', headers: intestazioni })
+      .then((risposta) => risposta.headers.getSetCookie().forEach((cookie) => console.log(cookie)))`
+
+  const cookie = compose('exec', '-T', 'sito', 'node', '-e', programma).trim().split('\n')
+
+  // I due cookie temporanei dell'entrata. Quello di chi è entrato si prova in EntrataEUscita.cs.
+  expect(cookie).toHaveLength(2)
+  for (const testo of cookie) expect(testo).toContain('; secure')
 })

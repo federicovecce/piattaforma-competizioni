@@ -15,9 +15,21 @@ static class Accesso
         var keycloak = Leggi(builder.Configuration, "Accesso:Keycloak");
         var segreto = Leggi(builder.Configuration, "Accesso:Segreto");
 
+        // Al livello normale ASP.NET Core scrive gli indirizzi interi, compreso il codice con cui Keycloak conferma l'entrata.
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+
         builder.Services
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(opzioni => opzioni.Cookie.Name = "accesso")
+            .AddCookie(opzioni =>
+            {
+                opzioni.SessionStore = new Sessioni();
+                opzioni.Cookie.Name = "accesso";
+                // Il codice della pagina non lo legge, e non parte insieme ai moduli di un altro sito.
+                opzioni.Cookie.HttpOnly = true;
+                opzioni.Cookie.SameSite = SameSiteMode.Lax;
+                // Se il sito è in https, il cookie viaggia solo in https.
+                opzioni.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            })
             .AddOpenIdConnect(opzioni =>
             {
                 opzioni.Authority = keycloak;
