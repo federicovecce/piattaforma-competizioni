@@ -29,6 +29,9 @@ static class Accesso
                 opzioni.Cookie.SameSite = SameSiteMode.Lax;
                 // Se il sito è in https, il cookie viaggia solo in https.
                 opzioni.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                // Usare il sito non allunga l'accesso. Alla scadenza si ripassa da Keycloak, e si rileggono anche i ruoli.
+                opzioni.ExpireTimeSpan = builder.Configuration.GetValue("Accesso:Durata", TimeSpan.FromMinutes(15));
+                opzioni.SlidingExpiration = false;
             })
             .AddOpenIdConnect(opzioni =>
             {

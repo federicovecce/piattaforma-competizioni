@@ -52,6 +52,7 @@ services:
       # L'area di Keycloak in cui entrano le persone, e il segreto con cui Accessi si presenta.
       Accesso__Keycloak: http://keycloak:8080/keycloak/realms/piattaforma
       Accesso__Segreto: ${SEGRETO_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      Accesso__Durata: ${DURATA_ACCESSO:-00:15:00}
       # Si fida di Traefik quando dice se il browser usa http o https.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # Il codice non la legge. Se cambia PORTA, Compose ricrea Accessi, che così chiede a Keycloak i nuovi indirizzi.

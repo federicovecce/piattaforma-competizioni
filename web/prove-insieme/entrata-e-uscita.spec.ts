@@ -187,23 +187,6 @@ test('Esci', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible()
 })
 
-// Capita a chi lascia la pagina aperta e preme "Esci" più tardi.
-test('Esci con un accesso scaduto', async ({ page }) => {
-  await entraCome(page.request, 'superadmin')
-  await page.goto('/stato')
-  // Senza il suo cookie Accessi non riconosce più la persona, come dopo la scadenza. Keycloak invece se ne ricorda.
-  await page.context().clearCookies({ name: 'accesso' })
-  await page.setContent('<form method="post" action="/api/accessi/esci"><button>Esci</button></form>')
-
-  await page.getByRole('button', { name: 'Esci' }).click()
-  await expect(page.getByText('Vuoi disconnetterti?')).toBeVisible()
-  await page.getByRole('button', { name: 'Disconnessione' }).click()
-
-  await expect(page).toHaveURL(`${indirizzo}/`)
-  await page.goto('/api/accessi/entra')
-  await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible()
-})
-
 test('Cookie copiato', async ({ playwright, request }) => {
   await entraCome(request, 'superadmin')
   const copia = await playwright.request.newContext({ baseURL: indirizzo, storageState: await request.storageState() })
@@ -246,3 +229,81 @@ for (const nome of ['127.0.0.1', 'localhost']) {
     expect(sql('accessi', 'select count(*) from accessi.federazioni')).toBe('0')
   })
 }
+
+test.describe('Con un accesso di 5 secondi', () => {
+  test.beforeAll(() => void avvia({ DURATA_ACCESSO: '00:00:05' }))
+  test.afterAll(() => void avvia())
+
+  // Chiede ogni secondo chi è entrato: se usare il sito allungasse l'accesso, non scadrebbe mai.
+  const scade = (request: APIRequestContext) =>
+    expect
+      .poll(async () => (await request.get('/api/accessi/sessione')).json(), { intervals: [1000], timeout: 10_000 })
+      .toEqual(contratto['sessione-assente'].risposta)
+
+  test('Rinnovo', async ({ page }) => {
+    await entraCome(page.request, 'superadmin')
+    await siRiconosce(page.request, 'sessione-super-admin')
+    await scade(page.request)
+
+    await page.goto('/api/accessi/entra?ritorno=/stato')
+
+    await expect(page).toHaveURL(`${indirizzo}/stato`)
+    await siRiconosce(page.request, 'sessione-super-admin')
+  })
+
+  test('Scadenza definitiva', async ({ page }) => {
+    await entraCome(page.request, 'superadmin')
+    // Chiude tutte le sessioni di Keycloak, come succede da solo dopo un'ora senza rinnovi.
+    kcadm('create logout-all -r piattaforma')
+    await scade(page.request)
+
+    await page.goto('/api/accessi/entra?ritorno=/stato')
+    await scriviPassword(page, 'superadmin', passwordDi('superadmin'))
+
+    await expect(page).toHaveURL(`${indirizzo}/stato`)
+  })
+
+  // Capita a chi lascia la pagina aperta e preme "Esci" più tardi.
+  test('Esci con un accesso scaduto', async ({ page }) => {
+    await entraCome(page.request, 'superadmin')
+    await siRiconosce(page.request, 'sessione-super-admin')
+    await page.goto('/stato')
+    await scade(page.request)
+    await page.setContent('<form method="post" action="/api/accessi/esci"><button>Esci</button></form>')
+
+    await page.getByRole('button', { name: 'Esci' }).click()
+    await expect(page.getByText('Vuoi disconnetterti?')).toBeVisible()
+    await page.getByRole('button', { name: 'Disconnessione' }).click()
+
+    await expect(page).toHaveURL(`${indirizzo}/`)
+    await page.goto('/api/accessi/entra')
+    await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible()
+  })
+
+  test('Ruolo tolto', async ({ request }) => {
+    await entraCome(request, 'superadmin')
+    await siRiconosce(request, 'sessione-super-admin')
+    const ruolo = '-r piattaforma --uusername superadmin --rolename super-admin'
+    kcadm(`remove-roles ${ruolo}`)
+
+    try {
+      await scade(request)
+      await entraCome(request, 'superadmin')
+      const { persona } = await (await request.get('/api/accessi/sessione')).json()
+      expect(persona).toEqual({ nome: 'Ada Prova', ruoli: [] })
+    } finally {
+      kcadm(`add-roles ${ruolo}`)
+    }
+  })
+})
+
+test('Accessi si riavvia', async ({ page }) => {
+  await entraCome(page.request, 'superadmin')
+
+  compose('restart', 'accessi')
+  compose('up', '--wait', 'accessi')
+
+  await siRiconosce(page.request, 'sessione-assente')
+  await page.goto('/api/accessi/entra?ritorno=/stato')
+  await expect(page).toHaveURL(`${indirizzo}/stato`)
+})

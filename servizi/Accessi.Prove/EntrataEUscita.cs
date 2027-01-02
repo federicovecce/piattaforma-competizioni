@@ -103,6 +103,23 @@ public class EntrataEUscita
         Assert.Contains("; secure", cookie);
     }
 
+    [Theory(DisplayName = "Durata dell'accesso")]
+    [InlineData(null, 15 * 60)]
+    [InlineData("00:00:05", 5)]
+    public async Task Durata(string? impostazione, int secondi)
+    {
+        using var servizio = Avvia().WithWebHostBuilder(impostazioni =>
+        {
+            if (impostazione != null) impostazioni.UseSetting("Accesso:Durata", impostazione);
+        });
+        var richiesta = new DefaultHttpContext { RequestServices = servizio.Services };
+        var sessione = new AuthenticationProperties();
+
+        await richiesta.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity("prova")), sessione);
+
+        Assert.Equal(TimeSpan.FromSeconds(secondi), sessione.ExpiresUtc - sessione.IssuedUtc);
+    }
+
     // Sulla porta 1 non c'è niente: né il database né Keycloak.
     static WebApplicationFactory<Program> Avvia() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(impostazioni =>

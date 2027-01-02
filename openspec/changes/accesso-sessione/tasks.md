@@ -15,7 +15,7 @@
 
 ## 3. Scadenza e guasti
 
-- [ ] 3.1 Fai scadere l'accesso dopo il tempo di `DURATA_ACCESSO`. Verifica: con una durata di pochi secondi passano "Rinnovo", "Scadenza definitiva" e "Ruolo tolto"; passa "Accessi si riavvia"
+- [x] 3.1 Fai scadere l'accesso dopo il tempo di `DURATA_ACCESSO`. Verifica: con una durata di pochi secondi passano "Rinnovo", "Scadenza definitiva" e "Ruolo tolto"; passa "Accessi si riavvia"
 - [ ] 3.2 Porta a `/accesso-non-riuscito` ogni entrata che non riesce. Verifica: passano "Keycloak spento" e "Conferma ripetuta"
 - [ ] 3.3 Fai controllare a Keycloak i collegamenti al database. Verifica: passa "Il database torna e si entra", che fallisce se si toglie l'impostazione; prima dello spegnimento entrano più persone insieme, perché Keycloak apra più collegamenti
 
