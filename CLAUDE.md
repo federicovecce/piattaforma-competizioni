@@ -37,7 +37,7 @@ Queste scelte sono dell'autore. Non cambiarle: se una specifica le contraddice, 
 
 - **Quattro servizi** in C# con ASP.NET Core su .NET 10: Accessi, Anagrafiche, Gare, Pagamenti.
 - **Dentro ogni servizio la forma più semplice che regge.** Accessi e Pagamenti: script transazionale. Anagrafiche: CRUD con Entity Framework Core. Gare: modello di dominio, con CQRS leggero solo per la classifica. Fra Gare e Pagamenti: outbox e annullamento del posto.
-- **Un database PostgreSQL**, uno schema e un utente per servizio. Le righe di una federazione sono filtrate dalla Row-Level Security.
+- **Un database PostgreSQL**, un utente per servizio. Dentro ogni servizio c'è uno schema per ogni federazione (`gare_f12`), che solo il suo ruolo può aprire, più uno schema comune (`gare`) per ciò che non è di una sola federazione. Niente Row-Level Security.
 - **Ogni servizio può passare a un database suo cambiando solo la configurazione.** Quindi una stringa di connessione e migrazioni per servizio, e mai query, join, viste o chiavi esterne fra servizi.
 - **Keycloak** con un'area unica e una organizzazione per federazione.
 - **Una sola applicazione React** con Vite e TypeScript, divisa in aree come i servizi, che parla in REST. GraphQL solo nel 2.14, micro-frontend solo nel 2.15.
