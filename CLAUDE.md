@@ -61,6 +61,7 @@ Ogni parte nasce nel capitolo che la prevede. **Non anticipare** cartelle, servi
 - Ogni commit di lavoro ha, fra le righe finali, `Agente: <nome nel piano>`. Il primo dell'implementatore è vuoto e contiene anche `Apply: ready <task chiusi>/<task totali>`, preso dalla risposta di `openspec instructions apply`. Vale anche quando si riprende una change per correggerla. Queste righe stanno nello stesso blocco finale di `Co-Authored-By:`, senza righe vuote in mezzo.
 - Un'unione non contiene mai modifiche a mano. Se c'è un conflitto, l'implementatore rifà il suo ramo sopra quello del capitolo.
 - Le regole di lavoro (questo file, `.claude/`, `controlli/`, `.github/`) si cambiano solo se lo chiede o lo approva l'autore, da un ramo `regole/<tema>` che non tocca l'applicazione.
+- `.claude/settings.json` vieta a Claude Code il push su `main`, `--no-verify` e la lettura di `.env`, e fa chiedere conferma per `--force` e per le regole di lavoro. Ferma gli errori, non chi vuole aggirarlo: se blocca un passo, chiedi all'autore.
 - Tag: `cap-2.N` sul commit di squash del capitolo, che è anche il punto di partenza del seguente. Il 2.1 parte da `cap-2.1-start`. Non si spostano.
 
 ## Che cosa bloccano i controlli
