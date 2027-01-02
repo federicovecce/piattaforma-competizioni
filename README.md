@@ -6,9 +6,11 @@ Una piattaforma web per federazioni sportive: atleti e club, gare, iscrizioni, p
 
 ## Dove siamo
 
-**Capitolo 2.2.** La piattaforma si avvia con un comando. Ci sono il database, Keycloak per l'accesso delle persone, il servizio Accessi e il sito, tutti dietro un solo indirizzo. La pagina `/stato` dice quali parti funzionano.
+**Capitolo 2.3.** La piattaforma si avvia con un comando. Ci sono il database, Keycloak per l'accesso delle persone, il servizio Accessi e il sito, tutti dietro un solo indirizzo. La pagina `/stato` dice quali parti funzionano.
 
-Accessi, per ora, dice solo se risponde e se raggiunge il database. Le funzioni per atleti, gare e iscrizioni non ci sono ancora.
+C'è anche la prima funzione completa: la pagina `/federazioni` mostra le federazioni e ne crea di nuove. Il servizio Accessi le salva nel database.
+
+**Attenzione:** per ora chiunque apra il sito può creare una federazione, perché manca ancora l'accesso con utente e password. Usa la piattaforma solo sul tuo computer. Non si può ancora modificare o cancellare una federazione, e le funzioni per atleti, gare e iscrizioni non ci sono.
 
 ## Che cosa contiene
 
@@ -17,8 +19,9 @@ Accessi, per ora, dice solo se risponde e se raggiunge il database. Le funzioni 
 | `CLAUDE.md` | le regole per Claude Code |
 | `.claude/`, `.agents/` | i due ruoli degli agenti e le skill ufficiali di OpenSpec |
 | `docs/prodotto.md` | che cosa fa la piattaforma, per chi e che cosa resta fuori |
-| `web/` | il sito, in React e TypeScript: la prima pagina, la pagina di stato, "Pagina non trovata", le loro prove e quelle della piattaforma intera |
-| `servizi/` | il servizio Accessi, in C#, e le sue prove |
+| `web/` | il sito, in React e TypeScript: la prima pagina, la pagina delle federazioni, la pagina di stato, "Pagina non trovata", le loro prove e quelle della piattaforma intera |
+| `servizi/` | il servizio Accessi, in C#, le sue tabelle e le sue prove |
+| `contratti/` | gli esempi di richieste e risposte fra il sito e i servizi, usati dalle prove di entrambi |
 | `global.json` | la versione di .NET da usare |
 | `compose.yaml` | le parti della piattaforma, ognuna in un container |
 | `infra/` | la configurazione del database e della porta d'ingresso |
@@ -60,11 +63,15 @@ Il comando ha bisogno della rete anche dopo la prima volta, perché ricontrolla 
 | Indirizzo | Che cosa si apre |
 |---|---|
 | `http://localhost:8080` | il sito |
+| `http://localhost:8080/federazioni` | la pagina che mostra le federazioni e ne crea di nuove |
 | `http://localhost:8080/stato` | la pagina che dice quali parti funzionano |
 | `http://localhost:8080/api/accessi/stato` | la risposta del servizio Accessi, che la pagina di stato legge |
+| `http://localhost:8080/api/accessi/federazioni` | l'elenco delle federazioni, come lo riceve la pagina |
 | `http://localhost:8080/keycloak/admin/` | l'amministrazione di Keycloak: utente `admin`, password `PASSWORD_ADMIN_KEYCLOAK` del file `.env` |
 
-Le cinque parti appena avviate usano circa 1 GB di memoria, la maggior parte per Keycloak. È una misura di esempio, presa su Linux: sul tuo computer può cambiare. Per vedere la tua usa `docker stats --no-stream`.
+C'è anche un sesto container, `accessi-migrazioni`: prepara le tabelle di Accessi e si chiude da solo. Se con `docker compose ps --all` lo vedi come `Exited (0)`, è andato tutto bene.
+
+Le cinque parti che restano accese usano appena avviate circa 1 GB di memoria, la maggior parte per Keycloak. È una misura di esempio, presa su Linux: sul tuo computer può cambiare. Per vedere la tua usa `docker stats --no-stream`.
 
 Per spegnere tutto:
 
@@ -75,6 +82,12 @@ pnpm ferma
 I dati del database restano: al prossimo `pnpm avvia` li ritrovi.
 
 Anche `pnpm ferma` ha bisogno del file `.env`. Se lo hai spostato o cancellato, il comando non spegne niente e scrive `manca. Copia .env.example in .env`: rimetti il file e riprova.
+
+### Creare una federazione
+
+Apri `http://localhost:8080/federazioni`, scrivi un nome e un indirizzo web, per esempio "Federazione Nuoto" e `nuoto`, e premi "Crea federazione". La federazione compare nell'elenco e resta lì anche se ricarichi la pagina.
+
+L'indirizzo web è un nome breve, diverso per ogni federazione. Per ora serve solo a distinguerle: non apre ancora un sito.
 
 ### Spegnere una parte per prova
 
@@ -98,6 +111,20 @@ Dopo aver riacceso il database, i primi tentativi di entrare in `http://localhos
 
 Puoi fare la stessa prova con `accessi` e `keycloak` al posto di `database`. Con Accessi spento, accanto a Database leggi "Non si sa", perché solo Accessi può dirlo.
 
+### Cambiare le tabelle
+
+Le tabelle di Accessi sono descritte nei file `.sql` della cartella `servizi/Accessi/Migrazioni/`. Ogni file è una migrazione, cioè un cambiamento del database. `pnpm avvia` applica quelle che mancano, in ordine di nome, e salta quelle già applicate.
+
+Per cambiare una tabella aggiungi un file con il numero seguente. Non modificare un file già applicato: la modifica non avrebbe effetto.
+
+Se una migrazione non riesce, `pnpm avvia` si ferma e Accessi non parte. Il messaggio dice solo che `accessi-migrazioni` è finito con `exit 1`. Per leggere quale file ha un errore e perché:
+
+```bash
+docker compose logs accessi-migrazioni
+```
+
+Cerca la riga che comincia con `Migrazioni non riuscite, niente è cambiato`. I dati sono come prima: nessuna delle migrazioni nuove è stata applicata. Correggi il file e rilancia `pnpm avvia`.
+
 ### Ripartire da zero
 
 Questo comando spegne tutto e **cancella anche i dati**:
@@ -114,7 +141,7 @@ Serve anche se cambi le password in `.env`: il database e Keycloak le leggono so
 pnpm sito
 ```
 
-È comodo mentre modifichi le pagine, perché mostra subito ogni cambiamento. Il comando stampa un indirizzo: aprilo nel browser. Le pagine si aprono anche con la piattaforma spenta. La pagina `/stato` invece mostra le parti vere solo se prima hai lanciato `pnpm avvia`.
+È comodo mentre modifichi le pagine, perché mostra subito ogni cambiamento. Il comando stampa un indirizzo: aprilo nel browser. Le pagine si aprono anche con la piattaforma spenta. Le pagine `/stato` e `/federazioni` invece mostrano i dati veri solo se prima hai lanciato `pnpm avvia`.
 
 Per fermare il sito premi Ctrl+C nel terminale. pnpm può scrivere alcune righe di errore in rosso, come `ELIFECYCLE`: è normale, il sito si è fermato.
 
@@ -149,7 +176,7 @@ Il numero nella colonna `PID` identifica il programma.
 
 Se è occupata la 8080, una parte dei container resta accesa. Rilanciando `pnpm avvia` con la porta libera l'avvio si completa. Se invece rinunci, spegnili con `pnpm ferma`.
 
-Se non puoi chiudere il programma che usa la 8080, scegli un'altra porta per la piattaforma: nel file `.env` cambia la riga `PORTA`, per esempio in `PORTA=8090`, e rilancia `pnpm avvia`. L'indirizzo diventa `http://localhost:8090`. Se usi anche `pnpm sito`, scrivi la stessa porta in `web/vite.config.ts`, nella riga `const piattaforma`: altrimenti la pagina `/stato` cerca le parti sulla 8080.
+Se non puoi chiudere il programma che usa la 8080, scegli un'altra porta per la piattaforma: nel file `.env` cambia la riga `PORTA`, per esempio in `PORTA=8090`, e rilancia `pnpm avvia`. L'indirizzo diventa `http://localhost:8090`. Se usi anche `pnpm sito`, scrivi la stessa porta in `web/vite.config.ts`, nella riga `const piattaforma`: altrimenti le pagine `/stato` e `/federazioni` cercano i servizi sulla 8080.
 
 ## Licenza
 

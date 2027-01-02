@@ -30,9 +30,22 @@ services:
       start_period: 60s
       start_interval: 1s
 
-  # Il primo servizio in C#. Parte anche se il database è spento, e lo dice in /api/accessi/stato.
+  # Prepara le tabelle di Accessi e si chiude. Se non riesce, "pnpm avvia" si ferma.
+  accessi-migrazioni:
+    build: servizi/Accessi
+    command: ["dotnet", "Accessi.dll", "migra"]
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+
+  # Il primo servizio in C#. Se il database si spegne resta acceso, e lo dice in /api/accessi/stato.
   accessi:
     build: servizi/Accessi
+    depends_on:
+      accessi-migrazioni:
+        condition: service_completed_successfully
     environment:
       # In .NET i due trattini bassi separano i livelli: questa è la stringa ConnectionStrings:Accessi.
       ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
