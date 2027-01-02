@@ -24,3 +24,4 @@ Le prove usano porte fisse: gli agenti che lavorano insieme lanciano `pnpm contr
 - **Anche l'elenco delle federazioni è riservato al Super-Admin**, non solo la creazione: una regola sola per tutta la pagina.
 
 Specifiche approvate: 1a62e15b55e3a9d11959aad376018ecddd4c54cd
+Specifiche approvate: 8d34ab659347f663e15951a22b59ba816133c9e2
