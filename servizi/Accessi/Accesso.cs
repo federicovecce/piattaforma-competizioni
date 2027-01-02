@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -5,6 +6,9 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 // Come una persona entra. La password la controlla Keycloak: Accessi ricorda solo chi è entrato, con un cookie.
 static class Accesso
 {
+    // Keycloak aggiunge anche ruoli suoi, che al sito non servono.
+    static readonly string[] RuoliDellaPiattaforma = ["super-admin"];
+
     public static void Prepara(WebApplicationBuilder builder)
     {
         var keycloak = Leggi(builder.Configuration, "Accesso:Keycloak");
@@ -25,6 +29,8 @@ static class Accesso
                 opzioni.ResponseType = "code";
                 opzioni.ResponseMode = "query";
                 opzioni.CallbackPath = "/api/accessi/ritorno";
+                // Le voci del lasciapassare conservano il nome che hanno in Keycloak.
+                opzioni.MapInboundClaims = false;
                 // Due cookie temporanei, che legano la risposta di Keycloak al browser che l'ha chiesta.
                 foreach (var cookie in new[] { opzioni.CorrelationCookie, opzioni.NonceCookie })
                 {
@@ -39,6 +45,14 @@ static class Accesso
             new AuthenticationProperties { RedirectUri = ritorno ?? "/" },
             [OpenIdConnectDefaults.AuthenticationScheme]);
 
+    // "chi" è la persona riconosciuta dal cookie. Contiene le voci del lasciapassare di identità.
+    public static Sessione ChiSono(ClaimsPrincipal chi)
+    {
+        if (!chi.Identity!.IsAuthenticated) return new Sessione(null);
+        var ruoli = chi.FindAll("ruoli").Select(voce => voce.Value).Where(RuoliDellaPiattaforma.Contains);
+        return new Sessione(new Persona(chi.FindFirstValue("name")!, ruoli));
+    }
+
     static string Leggi(IConfiguration configurazione, string nome)
     {
         var valore = configurazione[nome];
@@ -46,3 +60,7 @@ static class Accesso
         return valore;
     }
 }
+
+// Ciò che il sito può sapere di chi è entrato. "Persona" è null se non è entrato nessuno.
+record Sessione(Persona? Persona);
+record Persona(string Nome, IEnumerable<string> Ruoli);

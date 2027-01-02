@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import {
   avvia,
   cancellaTutto,
@@ -13,6 +14,17 @@ import {
 
 // Una prova per ogni esempio della specifica "entrata-e-uscita" che ha bisogno di Keycloak, con lo stesso nome.
 // Gli altri sono in servizi/Accessi.Prove/EntrataEUscita.cs.
+
+// Le risposte attese si leggono dal contratto, non si riscrivono qui.
+const file = new URL('../../contratti/accesso.json', import.meta.url)
+const contratto = JSON.parse(readFileSync(file, 'utf8'))
+
+// Chiede ad Accessi chi è entrato, e confronta la risposta con un esempio del contratto.
+async function siRiconosce(request: APIRequestContext, esempio: string) {
+  const ricevuta = await request.get('/api/accessi/sessione')
+  expect(ricevuta.status()).toBe(contratto[esempio].codice)
+  expect(await ricevuta.json()).toEqual(contratto[esempio].risposta)
+}
 
 // Scrive nella pagina di Keycloak, come farebbe una persona.
 async function scriviPassword(page: Page, nome: string, password: string) {
@@ -66,8 +78,7 @@ test('Password sbagliata', async ({ page }) => {
 
   await expect(page.getByText('Nome utente o password non validi.')).toBeVisible()
   expect(page.url()).toContain(`${indirizzo}/keycloak/`)
-  const cookie = await page.context().cookies()
-  expect(cookie.map(({ name }) => name)).not.toContain('accesso')
+  await siRiconosce(page.request, 'sessione-assente')
 })
 
 test("Un'altra porta", async ({ playwright, request }) => {
@@ -86,4 +97,16 @@ test("Un'altra porta", async ({ playwright, request }) => {
     // La prova seguente deve trovare la piattaforma alla porta di prima.
     avvia()
   }
+})
+
+test('Super-Admin entrato', async ({ request }) => {
+  await entraCome(request, 'superadmin')
+
+  await siRiconosce(request, 'sessione-super-admin')
+})
+
+test('Persona senza ruolo', async ({ request }) => {
+  await entraCome(request, 'persona')
+
+  await siRiconosce(request, 'sessione-senza-ruolo')
 })
