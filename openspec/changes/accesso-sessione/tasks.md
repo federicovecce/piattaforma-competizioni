@@ -21,4 +21,4 @@
 
 ## 4. Ciò che c'è già
 
-- [ ] 4.1 Fai entrare come `superadmin` le prove di `percorso-delle-federazioni.spec.ts` e conserva l'indirizzo del browser in `web/vite.config.ts`. Verifica: `pnpm controlla` passa; a mano, con la piattaforma avviata e `pnpm sito`, si entra e si esce restando sulla porta 5173
+- [x] 4.1 Fai entrare come `superadmin` le prove di `percorso-delle-federazioni.spec.ts` e conserva l'indirizzo del browser in `web/vite.config.ts`. Verifica: `pnpm controlla` passa; a mano, con la piattaforma avviata e `pnpm sito`, si entra e si esce restando sulla porta 5173
