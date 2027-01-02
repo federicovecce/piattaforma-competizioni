@@ -78,6 +78,8 @@ services:
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # Prima di usare un collegamento al database controlla che sia ancora aperto: dopo un riavvio del database non lo è.
+      QUARKUS_DATASOURCE_JDBC_VALIDATE_ON_BORROW: "true"
       # L'amministratore di Keycloak, creato al primo avvio.
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${PASSWORD_ADMIN_KEYCLOAK:?manca. Copia .env.example in .env, o aggiungi la riga che manca}

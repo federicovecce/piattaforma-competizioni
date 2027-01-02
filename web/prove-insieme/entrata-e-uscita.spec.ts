@@ -335,3 +335,17 @@ test('Conferma ripetuta', async ({ page }) => {
 
   await expect(page).toHaveURL(`${indirizzo}/accesso-non-riuscito`)
 })
+
+test('Il database torna e si entra', async ({ playwright, request }) => {
+  // Entrano in otto nello stesso momento, così Keycloak apre più collegamenti al database.
+  const persone = await Promise.all(Array.from({ length: 8 }, () => playwright.request.newContext({ baseURL: indirizzo })))
+  await Promise.all(persone.map((persona) => entraCome(persona, 'persona')))
+  await Promise.all(persone.map((persona) => persona.dispose()))
+  compose('stop', 'database')
+
+  avvia()
+
+  // Un tentativo solo: se Keycloak usasse un collegamento di prima, mostrerebbe un errore.
+  const arrivo = await entraCome(request, 'superadmin', '/stato')
+  expect(arrivo.url()).toBe(`${indirizzo}/stato`)
+})
