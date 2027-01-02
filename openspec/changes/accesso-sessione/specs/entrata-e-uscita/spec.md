@@ -85,12 +85,18 @@ Accessi SHALL dare al browser solo un cookie senza significato, che il codice de
 - **THEN** i cookie di Accessi sono segnati anche `Secure`
 
 ### Requirement: Uscita completa
-`POST /api/accessi/esci` SHALL chiudere l'accesso sia in Accessi sia in Keycloak, senza altre domande, e SHALL portare alla pagina iniziale. Da quel momento il vecchio cookie non SHALL valere più, nemmeno se qualcuno lo ha copiato.
+`POST /api/accessi/esci` SHALL chiudere l'accesso sia in Accessi sia in Keycloak, senza altre domande, e SHALL portare alla pagina iniziale. Solo se l'accesso è già scaduto e Keycloak si ricorda ancora della persona, Keycloak SHALL prima chiederle una conferma. Dopo l'uscita il vecchio cookie non SHALL valere più, nemmeno se qualcuno lo ha copiato.
 
 #### Scenario: Esci
 - **GIVEN** una persona entrata
 - **WHEN** esce e poi prova a entrare di nuovo
 - **THEN** Keycloak le chiede la password
+
+#### Scenario: Esci con un accesso scaduto
+- **GIVEN** un accesso scaduto e Keycloak che si ricorda della persona
+- **WHEN** la persona esce e, alla domanda "Vuoi disconnetterti?", preme "Disconnessione"
+- **THEN** arriva alla pagina iniziale
+- **AND** se prova a entrare di nuovo, Keycloak le chiede la password
 
 #### Scenario: Cookie copiato
 - **GIVEN** una copia del cookie fatta prima di uscire
