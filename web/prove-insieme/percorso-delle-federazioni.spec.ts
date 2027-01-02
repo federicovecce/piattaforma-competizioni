@@ -1,12 +1,15 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
-import { avvia, compose, sql } from './comandi.ts'
+import { avvia, compose, entraCome, sql } from './comandi.ts'
 
 // Una prova per ogni esempio della specifica "percorso-delle-federazioni", con lo stesso nome.
 // Pagina, servizio e database sono veri. I casi con risposte finte sono in web/prove/.
 
-// Ogni prova comincia senza federazioni.
-test.beforeEach(() => void sql('accessi', 'truncate accessi.federazioni'))
+// Ogni prova comincia senza federazioni, con il Super-Admin già entrato.
+test.beforeEach(async ({ page }) => {
+  sql('accessi', 'truncate accessi.federazioni')
+  await entraCome(page.request, 'superadmin')
+})
 
 // Anche se una prova fallisce, la seguente trova il database acceso.
 test.afterEach(() => void compose('up', '--wait', 'database'))

@@ -83,6 +83,9 @@ public class StatoDiAccessi
         new WebApplicationFactory<Program>().WithWebHostBuilder(impostazioni =>
         {
             impostazioni.UseSetting("ConnectionStrings:Accessi", collegamento);
+            // Obbligatorie per l'avvio, ma qui Keycloak non serve.
+            impostazioni.UseSetting("Accesso:Keycloak", "http://127.0.0.1:1");
+            impostazioni.UseSetting("Accesso:Segreto", "segreto-di-prova");
             if (registro != null) impostazioni.ConfigureLogging(registri => registri.AddProvider(registro));
         });
 

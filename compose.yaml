@@ -38,7 +38,7 @@ services:
       database:
         condition: service_healthy
     environment:
-      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
 
   # Il primo servizio in C#. Se il database si spegne resta acceso, e lo dice in /api/accessi/stato.
   accessi:
@@ -48,7 +48,15 @@ services:
         condition: service_completed_successfully
     environment:
       # In .NET i due trattini bassi separano i livelli: questa è la stringa ConnectionStrings:Accessi.
-      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+      ConnectionStrings__Accessi: Host=database;Database=piattaforma;Username=accessi;Password=${PASSWORD_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # L'area di Keycloak in cui entrano le persone, e il segreto con cui Accessi si presenta.
+      Accesso__Keycloak: http://keycloak:8080/keycloak/realms/piattaforma
+      Accesso__Segreto: ${SEGRETO_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      Accesso__Durata: ${DURATA_ACCESSO:-00:15:00}
+      # Si fida di Traefik quando dice se il browser usa http o https.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Il codice non la legge. Se cambia PORTA, Compose ricrea Accessi, che così chiede a Keycloak i nuovi indirizzi.
+      INDIRIZZO: http://localhost:${PORTA:-8080}
     healthcheck:
       # Controlla solo che il servizio accetti richieste: un database spento non lo rende guasto.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"]
@@ -59,7 +67,8 @@ services:
   keycloak:
     image: keycloak/keycloak:26.8.4
     # Modalità di sviluppo: accetta http. Per un sito pubblico non va bene.
-    command: start-dev
+    # Al primo avvio importa le aree che trova in data/import. Un'area che c'è già non viene toccata.
+    command: start-dev --import-realm
     depends_on:
       database:
         condition: service_healthy
@@ -68,14 +77,25 @@ services:
       KC_DB_URL: jdbc:postgresql://database/piattaforma
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env}
+      KC_DB_PASSWORD: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # Prima di usare un collegamento al database controlla che sia ancora aperto: dopo un riavvio del database non lo è.
+      QUARKUS_DATASOURCE_JDBC_VALIDATE_ON_BORROW: "true"
       # L'amministratore di Keycloak, creato al primo avvio.
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PASSWORD_ADMIN_KEYCLOAK:?manca. Copia .env.example in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PASSWORD_ADMIN_KEYCLOAK:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # Riempiono i segnaposto di infra/keycloak/piattaforma-realm.json.
+      SEGRETO_ACCESSI: ${SEGRETO_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      PASSWORD_SUPERADMIN: ${PASSWORD_SUPERADMIN:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      PASSWORD_PERSONA: ${PASSWORD_PERSONA:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      # L'indirizzo visto dal browser. Accessi invece lo chiama dalla rete dei container, e anche a lui deve rispondere.
+      KC_HOSTNAME: http://localhost:${PORTA:-8080}/keycloak
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # Risponde sotto /keycloak e si fida dell'indirizzo che gli comunica Traefik.
       KC_HTTP_RELATIVE_PATH: /keycloak
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
     healthcheck:
       # L'immagine non ha curl: la richiesta si scrive a mano con bash.
       test:
@@ -94,9 +114,9 @@ services:
     environment:
       POSTGRES_DB: piattaforma
       # ":?" ferma l'avvio e mostra il messaggio se la password manca.
-      POSTGRES_PASSWORD: ${PASSWORD_DATABASE:?manca. Copia .env.example in .env}
-      PASSWORD_KEYCLOAK: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env}
-      PASSWORD_ACCESSI: ${PASSWORD_ACCESSI:?manca. Copia .env.example in .env}
+      POSTGRES_PASSWORD: ${PASSWORD_DATABASE:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      PASSWORD_KEYCLOAK: ${PASSWORD_KEYCLOAK:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
+      PASSWORD_ACCESSI: ${PASSWORD_ACCESSI:?manca. Copia .env.example in .env, o aggiungi la riga che manca}
     volumes:
       # Crea le aree e gli utenti al primo avvio.
       - ./infra/database/utenti.sql:/docker-entrypoint-initdb.d/utenti.sql:ro

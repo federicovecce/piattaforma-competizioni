@@ -12,7 +12,11 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Con "pnpm sito" le richieste alle altre parti passano alla piattaforma accesa.
-    proxy: { '/api': piattaforma, '/keycloak': piattaforma },
+    proxy: {
+      // Accessi deve vedere l'indirizzo del browser, che è questo: dopo l'entrata riporta qui e non sulla 8080.
+      '/api': { target: piattaforma, changeOrigin: false },
+      '/keycloak': piattaforma,
+    },
   },
   // "preview" copierebbe il "proxy" di "server". Nel container non serve: ci pensa Traefik.
   preview: { port: 4173, strictPort: true, proxy: {} },

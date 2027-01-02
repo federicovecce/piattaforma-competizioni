@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Questa libreria parla con Keycloak, per far entrare le persone. -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <!-- La usa la libreria qui sopra, che da sola prenderebbe una versione con una vulnerabilità nota (NU1903). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Npgsql collega il servizio a PostgreSQL. -->
     <PackageReference Include="Npgsql" Version="10.0.4" />
   </ItemGroup>
